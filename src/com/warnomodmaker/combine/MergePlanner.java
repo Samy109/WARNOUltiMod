@@ -90,10 +90,10 @@ public final class MergePlanner {
         int installed = installedModGen(paths);
         List<String> notes = new ArrayList<>();
         for (ModDescriptor mod : mods) {
-            if (mod.kind == ModKind.EDITABLE_SOURCE && !isOnCurrentBase(paths, mod, token))
+            if (mod.isEditable() && !isOnCurrentBase(paths, mod, token))
                 notes.add(mod.name + " is based on an older WARNO; the build first updates it to the current one with WARNO's UpdateMod, keeping the mod's changes where both changed the same lines.");
         }
-        if (mods.stream().allMatch(m -> m.kind == ModKind.EDITABLE_SOURCE))
+        if (mods.stream().allMatch(ModDescriptor::isEditable))
             return new MergePreview(outputName, mods, planSourceMerge(mods, token), notes, !notes.isEmpty(), null);
 
         List<ModRebaser.RebasedMod> rebased = new ArrayList<>();
@@ -102,9 +102,9 @@ public final class MergePlanner {
         // Editable mods are previewed from their own last generation; the build regenerates them together.
         List<CompiledInput> inputs = new ArrayList<>();
         for (ModDescriptor m : current)
-            inputs.add(new CompiledInput(m.name, m.kind == ModKind.WORKSHOP_COMPILED ? m.rootPath : paths.savedModsRoot.resolve(m.name), m.configKeys));
+            inputs.add(new CompiledInput(m.name, m.isEditable() ? paths.savedModsRoot.resolve(m.name) : m.compiledRoot(paths), m.configKeys));
         VanillaDatabases vanilla = VanillaDatabases.open(paths.warnoRoot, installed);
-        boolean provisional = mods.stream().anyMatch(m -> m.kind == ModKind.EDITABLE_SOURCE) || rebased.stream().anyMatch(r -> !r.ownNames.isEmpty());
+        boolean provisional = mods.stream().anyMatch(ModDescriptor::isEditable) || rebased.stream().anyMatch(r -> !r.ownNames.isEmpty());
         MergePreview plan = createCompiledPlan(outputName, mods, inputs, vanilla, null, token, SourceBaseline.open(paths.modDataBaseZip()),
             provisional, null, Collections.emptyList());
         return withRebaseReport(plan, rebased, notes);
@@ -197,7 +197,17 @@ public final class MergePlanner {
         for (ModDescriptor mod : mods) {
             token.check();
             if (!Files.isDirectory(mod.rootPath)) throw new CombineException("Source mod folder is missing: " + mod.rootPath);
-            if (mod.kind != ModKind.WORKSHOP_COMPILED) continue; // an editable mod on an older base is updated during the build
+            if (mod.isEditable()) continue; // an editable mod on an older base is updated during the build
+            if (mod.isCombined()) {
+                // A combined mod is combined from what it delivered; it must be current and complete.
+                if (installed == null) installed = installedModGen(paths);
+                if (!Files.isDirectory(mod.compiledRoot(paths).resolve("Gen")))
+                    throw new CombineException(mod.name + " has no built output in " + mod.compiledRoot(paths) + ". Rebuild it before combining it again.");
+                if (mod.modGenVersion == null || mod.modGenVersion.intValue() != installed)
+                    throw new CombineException(mod.name + " was built for " + (mod.modGenVersion == null ? "an unknown WARNO" : "ModGen " + mod.modGenVersion)
+                        + ", and WARNO is at ModGen " + installed + ". Rebuild " + mod.name + " first, then combine it again.");
+                continue;
+            }
             if (mod.modGenVersion == null || mod.modGenVersion < 0)
                 throw new CombineException(mod.name + " has no readable ModGenVersion. Refresh its Workshop subscription before combining it.");
             if (installed == null) installed = installedModGen(paths);
@@ -216,7 +226,7 @@ public final class MergePlanner {
         List<TreeMap<String, SourceDelta>> changes = new ArrayList<>();
         TreeSet<String> paths = IgnoreCase.set();
         for (ModDescriptor m : mods) {
-            if (m.kind != ModKind.EDITABLE_SOURCE) continue;
+            if (!m.isEditable()) continue;
             TreeMap<String, SourceDelta> map = IgnoreCase.map();
             for (SourceDelta d : deltaAnalyzer.analyze(m, token)) map.put(d.relativePath, d);
             editable.add(m);

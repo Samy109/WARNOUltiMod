@@ -27,7 +27,7 @@ public final class SourceDeltaAnalyzer {
     static final String[] SOURCE_TREES = {"GameData", "CommonData"};
 
     public List<SourceDelta> analyze(ModDescriptor mod, Cancel token) {
-        if (mod.kind != ModKind.EDITABLE_SOURCE) throw new IllegalArgumentException("Source deltas require an editable mod.");
+        if (!mod.isEditable()) throw new IllegalArgumentException("Source deltas require an editable mod.");
         if (!Files.isRegularFile(mod.baseZipPath())) throw new CombineException(mod.name + " is missing base.zip.");
         TreeMap<String, Path> diskFiles = IgnoreCase.map();
         for (String tree : SOURCE_TREES) {

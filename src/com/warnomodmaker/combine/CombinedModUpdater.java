@@ -175,8 +175,10 @@ public final class CombinedModUpdater {
 
     /** Why a source mod can't go into a build for the installed WARNO at all, or null when it can. */
     private static String outdatedReason(WarnoPaths paths, ModDescriptor mod, int modGen) {
-        if (mod.kind == ModKind.EDITABLE_SOURCE) return null; // updated with WARNO's UpdateMod during the build
+        if (mod.isEditable()) return null; // updated with WARNO's UpdateMod during the build
         Integer v = mod.modGenVersion;
+        if (mod.isCombined())
+            return v != null && v == modGen ? null : "built for " + (v == null ? "an unknown WARNO" : "ModGen " + v) + ", WARNO is at " + modGen + "; rebuild it first";
         if (v == null || v < 0) return "its Config.ini has no ModGen revision; refresh its Workshop download";
         if (v > modGen) return "made for a newer WARNO (ModGen " + v + ", WARNO is at " + modGen + "); let Steam update WARNO";
         if (v < modGen) return ModRebaser.cannotRebase(paths, mod);
@@ -185,7 +187,8 @@ public final class CombinedModUpdater {
 
     /** How a source mod that the build brings up to date is behind, or null when it is current. */
     private static String behindNote(WarnoPaths paths, ModDescriptor mod, int modGen, Cancel token) {
-        if (mod.kind == ModKind.EDITABLE_SOURCE)
+        if (mod.isCombined()) return null;
+        if (mod.isEditable())
             return MergePlanner.isOnCurrentBase(paths, mod, token) ? null : "is based on an older WARNO and will be updated";
         Integer v = mod.modGenVersion;
         if (v != null && v >= 0 && v < modGen && ModRebaser.cannotRebase(paths, mod) == null)

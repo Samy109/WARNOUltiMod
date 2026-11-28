@@ -98,7 +98,7 @@ public final class CombineService {
             // made for an older revision by rebasing their databases (see ModRebaser).
             int installedModGen = MergePlanner.installedModGen(request.paths);
             for (ModDescriptor mod : request.mods) {
-                if (mod.kind != ModKind.EDITABLE_SOURCE || MergePlanner.isOnCurrentBase(request.paths, mod, token)) continue;
+                if (!mod.isEditable() || MergePlanner.isOnCurrentBase(request.paths, mod, token)) continue;
                 report.report(1, "Updating " + mod.name + " to the current WARNO");
                 log.accept("  " + mod.name + " is based on an older WARNO; updating it with WARNO's UpdateMod...");
                 new EditableModUpdater(processRunner).update(request.paths, mod, python, log, token);
@@ -151,7 +151,7 @@ public final class CombineService {
                 CombineRequest currentRequest = request.withMods(current);
                 IniDocument generatedConfig = loadGeneratedConfig(currentRequest, outputRuntime, installedModGen, log, token);
                 MergePreview plan;
-                if (request.mods.stream().anyMatch(m -> m.kind == ModKind.WORKSHOP_COMPILED)) {
+                if (request.mods.stream().anyMatch(m -> !m.isEditable())) {
                     List<MergePlanner.CompiledInput> inputs = compiledInputs(currentRequest, outputRuntime, generatedConfig);
                     VanillaDatabases vanilla = VanillaDatabases.open(request.paths.warnoRoot, generatedConfig.getInt("Properties", "ModGenVersion", -1));
                     log.accept(vanilla.available()
@@ -162,7 +162,7 @@ public final class CombineService {
                     Path mergeDirectory = outputSource.resolve(".combine-merged-" + UUID.randomUUID().toString().replace("-", ""));
                     try {
                         // With editable input the output's generation is already an input.
-                        MergePlanner.CompiledInput generated = request.mods.stream().anyMatch(m -> m.kind == ModKind.EDITABLE_SOURCE) ? null
+                        MergePlanner.CompiledInput generated = request.mods.stream().anyMatch(ModDescriptor::isEditable) ? null
                             : new MergePlanner.CompiledInput(request.outputName, outputRuntime, generatedConfig.getSection("Config"));
                         plan = MergePlanner.createCompiledPlan(request.outputName, request.mods, inputs, vanilla, mergeDirectory, token,
                             SourceBaseline.open(request.paths.modDataBaseZip()), false, generated, new ArrayList<>(generatedNames));
@@ -257,7 +257,7 @@ public final class CombineService {
         int version = config.getInt("Properties", "ModGenVersion", -1);
         if (version < 0) throw new CombineException("WARNO generated a manifest without a ModGen revision.");
         for (ModDescriptor input : request.mods) {
-            if (input.kind == ModKind.WORKSHOP_COMPILED && (input.modGenVersion == null || input.modGenVersion != version))
+            if (!input.isEditable() && (input.modGenVersion == null || input.modGenVersion != version))
                 throw new CombineException(input.name + " uses ModGen " + input.modGenVersion + ", but installed WARNO requires " + version + ". Refresh the Workshop subscription.");
         }
         log.accept("  Verified installed WARNO ModGenVersion = " + version + " (matches selected inputs).");
@@ -267,9 +267,9 @@ public final class CombineService {
     /** Compiled inputs in priority order; editable mods are represented once by WARNO's generation of them. */
     private static List<MergePlanner.CompiledInput> compiledInputs(CombineRequest request, Path runtime, IniDocument generatedConfig) {
         List<MergePlanner.CompiledInput> inputs = new ArrayList<>();
-        List<String> editable = request.mods.stream().filter(m -> m.kind == ModKind.EDITABLE_SOURCE).map(m -> m.name).collect(Collectors.toList());
+        List<String> editable = request.mods.stream().filter(ModDescriptor::isEditable).map(m -> m.name).collect(Collectors.toList());
         for (ModDescriptor mod : request.mods) {
-            if (mod.kind == ModKind.WORKSHOP_COMPILED) inputs.add(new MergePlanner.CompiledInput(mod.name, mod.rootPath, mod.configKeys));
+            if (!mod.isEditable()) inputs.add(new MergePlanner.CompiledInput(mod.name, mod.compiledRoot(request.paths), mod.configKeys));
             else if (mod.name.equals(editable.get(0)))
                 inputs.add(new MergePlanner.CompiledInput(editable.size() == 1 ? mod.name : "Editable (" + String.join(", ", editable) + ")",
                     runtime, generatedConfig.getSection("Config")));

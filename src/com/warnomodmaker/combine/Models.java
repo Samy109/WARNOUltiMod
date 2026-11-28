@@ -86,6 +86,20 @@ public final class Models {
             return combined;
         }
 
+        /**
+         * An editable SDK mod whose GameData sources WARNO compiles. A combined mod also lives in WARNO\Mods with
+         * sources, but those are only each mod's files copied as they were: its real content is the delta-merged
+         * databases it delivered, so it takes part as a compiled mod and its sources are never regenerated or updated.
+         */
+        public boolean isEditable() {
+            return kind == ModKind.EDITABLE_SOURCE && !isCombined();
+        }
+
+        /** The folder holding the compiled payload WARNO loads: the Workshop item, or a combined mod's delivered copy. */
+        public Path compiledRoot(WarnoPaths paths) {
+            return isCombined() ? paths.savedModsRoot.resolve(rootPath.getFileName().toString()) : rootPath;
+        }
+
         public String modGenLabel() {
             return modGenVersion != null && modGenVersion >= 0 ? "ModGen " + modGenVersion : "ModGen n/a";
         }
