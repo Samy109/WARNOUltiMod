@@ -842,6 +842,8 @@ public final class NdfMerger {
         List<NdfValue.ListV> lists = new ArrayList<>();
         if (baseValue != null) lists.add(baseValue);
         for (Edit v : variants) if (v.value instanceof NdfValue.ListV) lists.add((NdfValue.ListV) v.value);
+        NdfValue.ListV table = mergeNumericTable(path, baseValue, variants);
+        if (table != null) return table;
         boolean allKeyed = true;
         Map<String, String> identity = identityFields(lists);
         for (NdfValue.ListV l : lists) if (keyList(l, identity) == null) { allKeyed = false; break; }
@@ -868,6 +870,45 @@ public final class NdfMerger {
             return new NdfValue.ListV(items);
         }
         return mergeAlignedList(path, baseValue, variants);
+    }
+
+    /**
+     * Numeric lists (tables indexed by position, such as command points by number of pawns) of different lengths.
+     * Numbers carry no identity to align by, so each position merges on its own and the merged table is as long as
+     * the longest list a mod changed. Null unless there is a vanilla list and every list holds only numbers.
+     */
+    private NdfValue.ListV mergeNumericTable(String path, NdfValue.ListV base, List<Edit> variants) {
+        if (base == null) return null;
+        List<NdfValue.ListV> lists = new ArrayList<>();
+        for (Edit v : variants) {
+            if (!(v.value instanceof NdfValue.ListV l)) return null;
+            lists.add(l);
+        }
+        List<NdfValue.ListV> all = new ArrayList<>(lists);
+        all.add(base);
+        for (NdfValue.ListV l : all)
+            for (NdfValue item : l.items)
+                if (!(item instanceof NdfValue.Raw r) || (r.type != 0x02 && r.type != 0x03 && r.type != 0x05)) return null;
+        int length = 0;
+        boolean changed = false;
+        for (NdfValue.ListV l : lists) {
+            if (NdfValue.same(l, base)) continue;
+            changed = true;
+            length = Math.max(length, l.items.size());
+        }
+        if (!changed) return null;
+        List<NdfValue> items = new ArrayList<>(length);
+        for (int i = 0; i < length; i++) {
+            NdfValue baseItem = i < base.items.size() ? base.items.get(i) : null;
+            List<Edit> edits = new ArrayList<>();
+            for (int k = 0; k < variants.size(); k++) {
+                List<NdfValue> own = lists.get(k).items;
+                edits.add(new Edit(variants.get(k).mod, i < own.size() ? own.get(i) : baseItem));
+            }
+            NdfValue item = mergeValue(path + "[" + i + "]", baseItem, edits, new boolean[1], false);
+            if (item != null) items.add(item);
+        }
+        return new NdfValue.ListV(items);
     }
 
     /**
