@@ -30,13 +30,44 @@ public final class LoaderInstaller {
     }
 
     private final BooleanSupplier gameRunning;
+    /** Notes where the loader was put for a play session, so it can be taken out if UltiMod did not get to. */
+    private final Path record;
 
     public LoaderInstaller() {
-        this(LoaderInstaller::isGameRunning);
+        this(LoaderInstaller::isGameRunning,
+            Path.of(System.getProperty("user.home"), ".warno-mod-maker", "playing.txt"));
     }
 
     LoaderInstaller(BooleanSupplier gameRunning) {
+        this(gameRunning, null);
+    }
+
+    LoaderInstaller(BooleanSupplier gameRunning, Path record) {
         this.gameRunning = gameRunning;
+        this.record = record;
+    }
+
+    /**
+     * Takes out a loader left behind by a play session that was cut short. Does nothing while WARNO or the UltiMod
+     * that started the session is still running.
+     *
+     * @return true if a loader was removed
+     */
+    public boolean removeLeftover() throws IOException {
+        if (record == null || !Files.isRegularFile(record)) return false;
+        List<String> lines = Files.readAllLines(record, StandardCharsets.UTF_8);
+        if (lines.size() < 2) {
+            Files.delete(record);
+            return false;
+        }
+        boolean ownerElsewhere = !lines.get(1).equals(Long.toString(ProcessHandle.current().pid()))
+            && ProcessHandle.of(Long.parseLong(lines.get(1))).map(ProcessHandle::isAlive).orElse(false);
+        if (ownerElsewhere || gameRunning.getAsBoolean()) return false;
+        Path warno = Path.of(lines.get(0));
+        boolean installed = isInstalled(warno);
+        uninstall(warno);
+        Files.delete(record);
+        return installed;
     }
 
     public static boolean isGameRunning() {
@@ -100,6 +131,11 @@ public final class LoaderInstaller {
     public void play(Path warno, List<Path> graphs, Launcher launcher, Consumer<String> status,
                      BooleanSupplier cancelled) throws IOException, InterruptedException {
         install(warno, graphs);
+        if (record != null) {
+            Files.createDirectories(record.getParent());
+            Files.write(record, List.of(warno.toAbsolutePath().toString(),
+                Long.toString(ProcessHandle.current().pid())), StandardCharsets.UTF_8);
+        }
         try {
             status.accept("Starting WARNO...");
             launcher.launch(warno);
@@ -121,6 +157,7 @@ public final class LoaderInstaller {
         } finally {
             if (!gameRunning.getAsBoolean()) {
                 uninstall(warno);
+                if (record != null) Files.deleteIfExists(record);
                 status.accept("Loader removed. Starting WARNO from Steam now runs it without mods.");
             }
         }

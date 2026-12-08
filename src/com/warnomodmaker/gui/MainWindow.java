@@ -54,6 +54,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
     public MainWindow() {
         setTitle("WARNO Mod Maker v4.0.0");
+        nodesPanel.removeLeftoverLoader();
 
         // Restore window position and size from preferences with bounds checking
         UserPreferences prefs = UserPreferences.getInstance();
@@ -946,7 +947,7 @@ public class MainWindow extends JFrame implements FileLoader {
         if (nodesPanel.isBusy()) {
             int choice = JOptionPane.showConfirmDialog(this,
                 "WARNO is being played with mods. If you close now, the mod loader stays in the game folder\n"
-                    + "until you next use Play with mods. Close anyway?",
+                    + "until you next start UltiMod with WARNO closed. Close anyway?",
                 "Playing with mods", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (choice != JOptionPane.YES_OPTION) return;
         }
@@ -1925,13 +1926,6 @@ public class MainWindow extends JFrame implements FileLoader {
 
 
     private void closeAllTabs(ActionEvent e) {
-        if (nodesPanel.isBusy()) {
-            int choice = JOptionPane.showConfirmDialog(this,
-                "WARNO is being played with mods. If you close now, the mod loader stays in the game folder\n"
-                    + "until you next use Play with mods. Close anyway?",
-                "Playing with mods", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (choice != JOptionPane.YES_OPTION) return;
-        }
         List<FileTabState> modifiedTabs = new ArrayList<>();
         for (FileTabState tabState : tabStates) {
             if (tabState.isModified()) {

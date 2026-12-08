@@ -18,6 +18,7 @@ public class TestRunner {
         FEATURES("New Features"),
         WRITING("File Writing"),
         STRESS("Stress Tests"),
+        NODES("Nodes"),
         GENERAL("General");
 
         private final String displayName;

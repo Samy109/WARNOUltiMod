@@ -3,6 +3,7 @@ package com.warnomodmaker;
 import com.warnomodmaker.model.*;
 import com.warnomodmaker.parser.*;
 import com.warnomodmaker.gui.ManualListDialog;
+import com.warnomodmaker.nodes.NodeGraphTest;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -24,6 +25,7 @@ public class ComprehensiveE2ETest {
     private AdditiveOperationManager additiveManager;
     private Path tempDir;
     private TestStatistics stats;
+    private final List<Path> graphFiles = new ArrayList<>();
     
     private static final String[] CORE_TEST_FILES = {
         "GameData/Generated/Gameplay/Gfx/BuildingDescriptors.ndf",
@@ -143,12 +145,33 @@ public class ComprehensiveE2ETest {
         runner.setCurrentCategory(TestRunner.TestCategory.STRESS);
         runner.addTest("Stress Tests", () -> runStressTests());
         runner.addTest("Edge Case Tests", () -> runEdgeCaseTests());
+
+        // Nodes workspace
+        runner.setCurrentCategory(TestRunner.TestCategory.NODES);
+        runner.addTest("Node Wiring Rules", () -> NodeGraphTest.checkWiring());
+        runner.addTest("Node Example Graphs", () -> NodeGraphTest.checkExamples(tempDir, graphFiles));
+        runner.addTest("Every Node Type", () -> NodeGraphTest.checkEveryNode(tempDir, graphFiles));
+        runner.addTest("Mod Loader Install and Play", () ->
+            NodeGraphTest.checkInstaller(tempDir.resolve("game"), graphFiles));
+        Path graphRunner = findGraphRunner();
+        if (graphRunner != null) {
+            runner.addTest("Game Runner Accepts Graphs", () -> NodeGraphTest.checkRunner(graphRunner, graphFiles));
+        } else {
+            System.out.println("Not run: Game Runner Accepts Graphs (build WarnoModLoader beside this project, "
+                + "or set -Dwml.tests=<path to wml_tests.exe>)");
+        }
+    }
+
+    private static Path findGraphRunner() {
+        Path path = Paths.get(System.getProperty("wml.tests", "../WarnoModLoader/dist/tests/wml_tests.exe"));
+        return Files.isRegularFile(path) ? path.toAbsolutePath() : null;
     }
 
     private void setUp() throws IOException {
         parsedFiles = new HashMap<>();
         trackers = new HashMap<>();
         tempDir = Files.createTempDirectory("warno_test");
+        graphFiles.clear();
         stats = new TestStatistics();
         
         entityCreationManager = new EntityCreationManager();
@@ -175,6 +198,12 @@ public class ComprehensiveE2ETest {
         verifyModificationTracking();
         runStressTests();
         runEdgeCaseTests();
+        NodeGraphTest.checkWiring();
+        NodeGraphTest.checkExamples(tempDir, graphFiles);
+        NodeGraphTest.checkEveryNode(tempDir, graphFiles);
+        NodeGraphTest.checkInstaller(tempDir.resolve("game"), graphFiles);
+        Path graphRunner = findGraphRunner();
+        if (graphRunner != null) NodeGraphTest.checkRunner(graphRunner, graphFiles);
         cleanup();
     }
 

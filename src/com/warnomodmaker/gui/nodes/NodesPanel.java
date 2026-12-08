@@ -98,6 +98,21 @@ public final class NodesPanel extends JPanel {
         SwingUtilities.invokeLater(canvas::frameAll);
     }
 
+    /** At start-up: take out a loader that an interrupted play session left in the game. */
+    public void removeLeftoverLoader() {
+        Thread thread = new Thread(() -> {
+            try {
+                if (installer.removeLeftover())
+                    SwingUtilities.invokeLater(() -> status.setText("Removed the mod loader left from your last session."));
+            } catch (IOException | RuntimeException e) {
+                SwingUtilities.invokeLater(() ->
+                    status.setText("Could not remove the mod loader left in WARNO: " + e.getMessage()));
+            }
+        }, "remove-leftover-loader");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     public boolean isBusy() {
         return playing;
     }

@@ -150,6 +150,6 @@ Bug reports and requests: [GitHub Issues](https://github.com/Samy109/WARNOUltiMo
 
 ## License
 
-MIT License.
+[MIT License](LICENSE). The bundled mod loader in `resources/wml` is GPL-3.0.
 
 WARNO and its NDF format are made by Eugen Systems. Thanks to the WARNO modding community for testing and feedback.

@@ -17,7 +17,9 @@ gameplay rules, then press **Play with mods**. Single player only.
 
 UltiMod puts the mod loader into the game folder, starts WARNO, and removes the
 loader when you quit. Keep UltiMod open while you play. Starting WARNO from
-Steam afterwards runs it without mods.
+Steam afterwards runs it without mods. If UltiMod closes or crashes mid-game,
+quit WARNO and start UltiMod again: it removes the loader. Do this before
+playing multiplayer.
 
 ## How a graph works
 
