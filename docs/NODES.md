@@ -60,6 +60,8 @@ one, send its `.wmlgraph` file.
   **Every Nth time** or **Cooldown** straight after them.
 - **Damage** and **Block a unit effect** apply to every unit, including yours.
 - Only one graph can **Choose lane**.
+- Nodes cannot create custom missions or order units. That takes a C++ mod: see
+  [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 - Variables reset at the start of each match.
 - Nodes is new: graphs are checked against the mod runner, but their effect on a
   match has had little play-testing. **Game log** shows what loaded and what
