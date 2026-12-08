@@ -9,7 +9,7 @@ A Windows tool for WARNO modders with four workspaces. **[Download the latest re
 
 ![The Node Editor with an example graph that abandons broken attacks](docs/screenshots/nodes.png)
 
-![The Combine workspace planning a merge of UltiAI and RebsFRAGO](docs/screenshots/combine.png)
+![The Combine workspace planning a merge of three mods](docs/screenshots/combine.png)
 
 ![The NDF Editor with WARNO's Ammunition.ndf open](docs/screenshots/editor.png)
 

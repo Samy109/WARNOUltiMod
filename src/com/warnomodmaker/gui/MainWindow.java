@@ -295,7 +295,9 @@ public class MainWindow extends JFrame implements FileLoader {
         for (String name : new String[]{"Editor", "Combine", "Map Editor", "Node Editor"}) {
             boolean isEditor = name.equals("Editor");
             JToggleButton button = new JToggleButton(name, isEditor);
-            button.setMaximumSize(new Dimension(88, 36));
+            button.setMargin(new Insets(2, 4, 2, 4));
+            button.setPreferredSize(new Dimension(108, 36));      // wide enough for "Node Editor"
+            button.setMaximumSize(new Dimension(108, 36));
             navigation.add(button);
             rail.add(button);
             rail.add(Box.createVerticalStrut(6));
