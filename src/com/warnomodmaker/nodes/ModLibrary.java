@@ -58,6 +58,30 @@ public final class ModLibrary {
         Files.deleteIfExists(folder.resolve(nameOf(dll) + ".ini"));
     }
 
+    /** Packs graphs and code mods (with their settings) into one zip that {@link #importFile} takes. */
+    public void export(Path zip, List<Path> graphFiles, List<Path> dlls) throws IOException {
+        List<Path> files = new ArrayList<>(graphFiles);
+        for (Path dll : dlls) {
+            files.add(dll);
+            Path settings = dll.resolveSibling(nameOf(dll) + ".ini");
+            if (Files.isRegularFile(settings)) files.add(settings);
+        }
+        Path temporary = zip.resolveSibling(zip.getFileName() + ".tmp");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(temporary))) {
+            for (Path file : files) {
+                out.putNextEntry(new ZipEntry(file.getFileName().toString()));
+                Files.copy(file, out);
+            }
+            out.putNextEntry(new ZipEntry("HOW TO INSTALL.txt"));
+            out.write(("In WARNO UltiMod: Node Editor > Share mods > Import a shared mod, pick this zip,\r\n"
+                + "then Play with mods. Single player only.\r\n"
+                + "https://github.com/Samy109/WARNOUltiMod/releases/latest\r\n"
+                + (dlls.isEmpty() ? "" : "This contains code: only install it if you trust the sender.\r\n"))
+                .getBytes(StandardCharsets.UTF_8));
+        }
+        Files.move(temporary, zip, StandardCopyOption.REPLACE_EXISTING);
+    }
+
     /** True if the file, or something in the zip, would run as code in the game. */
     public static boolean containsCode(Path file) throws IOException {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);

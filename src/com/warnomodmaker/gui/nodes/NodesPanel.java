@@ -187,7 +187,7 @@ public final class NodesPanel extends JPanel {
         graphs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
         put(top, graphs, 6);
 
-        JButton share = WarnoTheme.button("Imported mods", (char) 0);
+        JButton share = WarnoTheme.button("Share mods", (char) 0);
         share.addActionListener(e -> showImportMenu(share));
         put(top, share, 6);
 
@@ -563,6 +563,26 @@ public final class NodesPanel extends JPanel {
 
     private void showImportMenu(JButton from) {
         JPopupMenu menu = new JPopupMenu();
+        Entry current = graphList.getSelectedValue();
+        JMenuItem one = new JMenuItem("Export this graph...");
+        one.setEnabled(current != null);
+        one.addActionListener(e -> export(current.name(), List.of(current.file()), List.of()));
+        menu.add(one);
+        JMenuItem ticked = new JMenuItem("Export all ticked graphs...");
+        ticked.addActionListener(e -> {
+            List<Path> files = new ArrayList<>();
+            for (int i = 0; i < graphModel.size(); i++)
+                if (graphModel.get(i).enabled()) files.add(graphModel.get(i).file());
+            if (files.isEmpty()) error("Tick at least one graph first.");
+            else export("My WARNO graphs", files, List.of());
+        });
+        menu.add(ticked);
+        for (Path dll : library.codeMods()) {
+            JMenuItem send = new JMenuItem("Export code mod: " + ModLibrary.nameOf(dll) + "...");
+            send.addActionListener(e -> export(ModLibrary.nameOf(dll), List.of(), List.of(dll)));
+            menu.add(send);
+        }
+        menu.addSeparator();
         JMenuItem add = new JMenuItem("Import a shared mod (.zip, .dll or .wmlgraph)...");
         add.addActionListener(e -> importMod());
         menu.add(add);
@@ -579,6 +599,28 @@ public final class NodesPanel extends JPanel {
             menu.add(remove);
         }
         menu.show(from, 0, from.getHeight());
+    }
+
+    private void export(String name, List<Path> graphFiles, List<Path> dlls) {
+        if (saver.isRunning()) save();
+        JFileChooser chooser = new JFileChooser();
+        java.io.File downloads = new java.io.File(System.getProperty("user.home"), "Downloads");
+        if (downloads.isDirectory()) chooser.setCurrentDirectory(downloads);
+        chooser.setSelectedFile(new java.io.File(chooser.getCurrentDirectory(),
+            name.replaceAll("[\\\\/:*?\"<>|]", "") + ".zip"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        Path zip = chooser.getSelectedFile().toPath();
+        if (!zip.getFileName().toString().toLowerCase().endsWith(".zip"))
+            zip = zip.resolveSibling(zip.getFileName() + ".zip");
+        if (Files.exists(zip) && JOptionPane.showConfirmDialog(this, "Replace " + zip.getFileName() + "?", "Export",
+            JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        try {
+            library.export(zip, graphFiles, dlls);
+            JOptionPane.showMessageDialog(this, "Saved " + zip + "\n\nSend that file to whoever should have it.",
+                "Exported", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException x) {
+            error("Could not export: " + x.getMessage());
+        }
     }
 
     private void importMod() {

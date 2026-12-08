@@ -311,6 +311,11 @@ public final class NodeGraphTest {
         var got = library.importFile(shared, new GraphStore(game.resolveSibling("imported")));
         check(got.codeMods().equals(List.of("mine")) && got.graphs().size() == 1, "mod zip imported");
         check(library.codeMods().size() == 1, "the loader itself is not taken from a zip");
+        Path exported = game.resolveSibling("exported.zip");
+        library.export(exported, graphs.subList(0, 1), library.codeMods());
+        var back = new ModLibrary(game.resolveSibling("library2"))
+            .importFile(exported, new GraphStore(game.resolveSibling("imported2")));
+        check(back.codeMods().equals(List.of("mine")) && back.graphs().size() == 1, "an export imports again");
         new LoaderInstaller(() -> false).withMods(library).install(game, graphs.subList(0, 1));
         check(Files.exists(game.resolve("wml/mods/mine.dll")), "code mod installed");
         check(Files.readString(game.resolve("wml/wml.ini")).contains("[mine]"), "its settings added");

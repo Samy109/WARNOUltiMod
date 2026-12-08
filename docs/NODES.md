@@ -53,8 +53,9 @@ Splitting units into groups needs a C++ mod:
 
 ## Sharing and importing
 
-**Imported mods** takes a zip, `.dll` or `.wmlgraph` someone sent you; it is used the next time you
-press **Play with mods**. Code mods run inside the game, so only import from people you trust. What
+**Share mods** exports this graph, all ticked graphs or an imported code mod as one zip to send. It
+also imports a zip, `.dll` or `.wmlgraph` someone sent you, used the next time you press
+**Play with mods**. Code mods run inside the game, so only import from people you trust. What
 to send others: [Sharing mods](https://github.com/Samy109/WarnoModLoader/blob/main/docs/SHARING_MODS.md).
 
 ## Controls
