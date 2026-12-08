@@ -19,6 +19,8 @@ public final class LoaderInstaller {
     static final String LOADER = "XINPUT9_1_0.dll";
     private static final String MARKER = "installed.txt";
     private static final String MANIFEST = "ultimod-graphs.txt";
+    /** Present while the loader is only in the game for one play session; shared with WarnoModLoader's scripts. */
+    private static final String SESSION = "session.txt";
 
     /** A problem the user can act on. */
     public static final class InstallException extends IOException {
@@ -64,6 +66,11 @@ public final class LoaderInstaller {
             && ProcessHandle.of(Long.parseLong(lines.get(1))).map(ProcessHandle::isAlive).orElse(false);
         if (ownerElsewhere || gameRunning.getAsBoolean()) return false;
         Path warno = Path.of(lines.get(0));
+        // Installed by hand since that session (install.ps1 removes the session marker): leave it.
+        if (lines.size() > 2 && !Files.exists(warno.resolve("wml").resolve(SESSION))) {
+            Files.delete(record);
+            return false;
+        }
         boolean installed = isInstalled(warno);
         uninstall(warno);
         Files.delete(record);
@@ -118,6 +125,7 @@ public final class LoaderInstaller {
         if (gameRunning.getAsBoolean()) throw new InstallException("Close WARNO first.");
         Files.delete(warno.resolve(LOADER));
         Files.delete(warno.resolve("wml").resolve(MARKER));
+        Files.deleteIfExists(warno.resolve("wml").resolve(SESSION));
     }
 
     private static void copy(String resource, Path target) throws IOException {
@@ -130,11 +138,17 @@ public final class LoaderInstaller {
     /** Install, start the game, wait until it is closed, and remove the loader. Blocks; run off the UI thread. */
     public void play(Path warno, List<Path> graphs, Launcher launcher, Consumer<String> status,
                      BooleanSupplier cancelled) throws IOException, InterruptedException {
+        // A loader the user installed themselves stays in afterwards.
+        Path session = warno.resolve("wml").resolve(SESSION);
+        boolean permanent = isInstalled(warno) && !Files.exists(session);
         install(warno, graphs);
-        if (record != null) {
-            Files.createDirectories(record.getParent());
-            Files.write(record, List.of(warno.toAbsolutePath().toString(),
-                Long.toString(ProcessHandle.current().pid())), StandardCharsets.UTF_8);
+        if (!permanent) {
+            String pid = Long.toString(ProcessHandle.current().pid());
+            Files.writeString(session, pid, StandardCharsets.UTF_8);
+            if (record != null) {
+                Files.createDirectories(record.getParent());
+                Files.write(record, List.of(warno.toAbsolutePath().toString(), pid, SESSION), StandardCharsets.UTF_8);
+            }
         }
         try {
             status.accept("Starting WARNO...");
@@ -155,7 +169,9 @@ public final class LoaderInstaller {
                 Thread.sleep(4000);
             } while (gameRunning.getAsBoolean());
         } finally {
-            if (!gameRunning.getAsBoolean()) {
+            if (permanent) {
+                status.accept("The loader was installed by hand, so it stays in the game folder.");
+            } else if (!gameRunning.getAsBoolean()) {
                 uninstall(warno);
                 if (record != null) Files.deleteIfExists(record);
                 status.accept("Loader removed. Starting WARNO from Steam now runs it without mods.");

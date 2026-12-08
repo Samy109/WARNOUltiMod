@@ -20,6 +20,7 @@ loader when you quit. Keep UltiMod open while you play. Starting WARNO from
 Steam afterwards runs it without mods. If UltiMod closes or crashes mid-game,
 quit WARNO and start UltiMod again: it removes the loader. Do this before
 playing multiplayer.
+A loader you installed yourself with WarnoModLoader's `install.ps1` is left in.
 
 ## How a graph works
 

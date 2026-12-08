@@ -308,6 +308,24 @@ public final class NodeGraphTest {
         check(new LoaderInstaller(() -> false, record).removeLeftover(), "leftover removed at the next start");
         check(!LoaderInstaller.isInstalled(game) && !Files.exists(record), "nothing left behind");
         check(!new LoaderInstaller(() -> false, record).removeLeftover(), "nothing to do the second time");
+
+        // a loader installed by hand survives playing
+        idle.install(game, graphs.subList(0, 1));
+        boolean[] again = {false};
+        AtomicInteger polls = new AtomicInteger();
+        new LoaderInstaller(() -> again[0] && polls.incrementAndGet() < 2, record)
+            .play(game, graphs.subList(0, 1), warno -> again[0] = true, status -> { }, () -> false);
+        check(LoaderInstaller.isInstalled(game) && !Files.exists(record), "a manual install is kept");
+        idle.uninstall(game);
+
+        // and one installed by hand after an interrupted session is not treated as left over
+        open[0] = false;
+        new LoaderInstaller(() -> open[0], record)
+            .play(game, graphs.subList(0, 1), warno -> open[0] = true, status -> { }, () -> true);
+        Files.delete(game.resolve("wml").resolve("session.txt"));      // what install.ps1 does
+        check(!new LoaderInstaller(() -> false, record).removeLeftover(), "later manual install left alone");
+        check(LoaderInstaller.isInstalled(game), "still installed");
+        idle.uninstall(game);
     }
 
     private static void runner(Path wmlTests, List<Path> files) throws Exception {
