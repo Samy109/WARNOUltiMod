@@ -7,6 +7,7 @@ import com.warnomodmaker.gui.theme.WarnoTheme;
 import com.warnomodmaker.nodes.GraphStore;
 import com.warnomodmaker.nodes.GraphTemplates;
 import com.warnomodmaker.nodes.LoaderInstaller;
+import com.warnomodmaker.nodes.ModLibrary;
 import com.warnomodmaker.nodes.NodeCatalog;
 import com.warnomodmaker.nodes.NodeCatalog.NodeType;
 import com.warnomodmaker.nodes.NodeGraph;
@@ -43,7 +44,8 @@ public final class NodesPanel extends JPanel {
     }
 
     private final GraphStore store;
-    private final LoaderInstaller installer = new LoaderInstaller();
+    private final ModLibrary library = new ModLibrary();
+    private final LoaderInstaller installer = new LoaderInstaller().withMods(library);
     private final GraphCanvas canvas = new GraphCanvas();
     private final DefaultListModel<Entry> graphModel = new DefaultListModel<>();
     private final JList<Entry> graphList = new JList<>(graphModel);
@@ -184,6 +186,10 @@ public final class NodesPanel extends JPanel {
         graphs.setPreferredSize(new Dimension(260, 150));
         graphs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
         put(top, graphs, 6);
+
+        JButton share = WarnoTheme.button("Imported mods", (char) 0);
+        share.addActionListener(e -> showImportMenu(share));
+        put(top, share, 6);
 
         JPanel buttons = new JPanel(new BorderLayout(6, 0));
         buttons.setOpaque(false);
@@ -555,6 +561,51 @@ public final class NodesPanel extends JPanel {
         else error("That folder has no WARNO.exe.");
     }
 
+    private void showImportMenu(JButton from) {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem add = new JMenuItem("Import a shared mod (.zip, .dll or .wmlgraph)...");
+        add.addActionListener(e -> importMod());
+        menu.add(add);
+        for (Path dll : library.codeMods()) {
+            JMenuItem remove = new JMenuItem("Remove code mod: " + ModLibrary.nameOf(dll));
+            remove.addActionListener(e -> {
+                try {
+                    library.remove(dll);
+                    status.setText("Removed " + ModLibrary.nameOf(dll) + ".");
+                } catch (IOException x) {
+                    error(x.getMessage());
+                }
+            });
+            menu.add(remove);
+        }
+        menu.show(from, 0, from.getHeight());
+    }
+
+    private void importMod() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+            "Mods (*.zip, *.dll, *.wmlgraph)", "zip", "dll", "wmlgraph"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        Path file = chooser.getSelectedFile().toPath();
+        try {
+            if (ModLibrary.containsCode(file) && JOptionPane.showConfirmDialog(this,
+                "This contains a code mod. It runs inside the game with the same access to your PC as you have.\n"
+                    + "Only continue if you trust the person who made it.",
+                "Import a code mod", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION)
+                return;
+            ModLibrary.Imported got = library.importFile(file, store);
+            refreshList(null);
+            if (got.isEmpty()) error("There was no mod in that file.");
+            else JOptionPane.showMessageDialog(this,
+                (got.codeMods().isEmpty() ? "" : "Code mods: " + String.join(", ", got.codeMods()) + "\n")
+                    + (got.graphs().isEmpty() ? "" : "Graphs: " + String.join(", ", got.graphs()) + "\n")
+                    + "\nThey are used the next time you press Play with mods.",
+                "Imported", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException | RuntimeException x) {
+            error("Could not import: " + x.getMessage());
+        }
+    }
+
     private void play() {
         if (playing) return;
         if (saver.isRunning()) save();
@@ -573,7 +624,7 @@ public final class NodesPanel extends JPanel {
         if (!unfinished.isEmpty() && JOptionPane.showConfirmDialog(this,
             "These ticked graphs are unfinished and will be left out:\n  " + String.join("\n  ", unfinished) + "\n\nPlay anyway?",
             "Unfinished graphs", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-        if (chosen.isEmpty()) {
+        if (chosen.isEmpty() && library.codeMods().isEmpty()) {
             error("Tick at least one finished graph.");
             return;
         }

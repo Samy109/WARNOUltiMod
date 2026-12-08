@@ -51,6 +51,12 @@ let infantry, armour and helicopters do different things (new, untested).
 Splitting units into groups needs a C++ mod:
 [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 
+## Sharing and importing
+
+**Imported mods** takes a zip, `.dll` or `.wmlgraph` someone sent you; it is used the next time you
+press **Play with mods**. Code mods run inside the game, so only import from people you trust. What
+to send others: [Sharing mods](https://github.com/Samy109/WarnoModLoader/blob/main/docs/SHARING_MODS.md).
+
 ## Controls
 
 | Action | How |

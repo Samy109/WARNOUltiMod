@@ -298,6 +298,27 @@ public final class NodeGraphTest {
         check(launched[0] && present[0], "the loader is in place while the game runs");
         check(!Files.exists(game.resolve(LoaderInstaller.LOADER)), "and gone after it closes");
 
+        // a shared mod: a zip with a code mod, its settings and a graph
+        Path shared = game.resolveSibling("shared.zip");
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(shared))) {
+            for (String[] entry : new String[][]{{"My/mine.dll", "code"}, {"My/mine.ini", "[mine]\r\nenabled=1\r\n"},
+                {"../XINPUT9_1_0.dll", "nope"}, {"My/a.wmlgraph", GraphTemplates.all().get("More attacks").get().write()}}) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(entry[0]));
+                zip.write(entry[1].getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        ModLibrary library = new ModLibrary(game.resolveSibling("library"));
+        var got = library.importFile(shared, new GraphStore(game.resolveSibling("imported")));
+        check(got.codeMods().equals(List.of("mine")) && got.graphs().size() == 1, "mod zip imported");
+        check(library.codeMods().size() == 1, "the loader itself is not taken from a zip");
+        new LoaderInstaller(() -> false).withMods(library).install(game, graphs.subList(0, 1));
+        check(Files.exists(game.resolve("wml/mods/mine.dll")), "code mod installed");
+        check(Files.readString(game.resolve("wml/wml.ini")).contains("[mine]"), "its settings added");
+        library.remove(library.codeMods().get(0));
+        new LoaderInstaller(() -> false).withMods(library).install(game, graphs.subList(0, 1));
+        check(!Files.exists(game.resolve("wml/mods/mine.dll")), "removed mod taken out again");
+        idle.uninstall(game);
+
         // UltiMod closed while the game runs: the loader stays until the next start with WARNO closed
         Path record = game.resolveSibling("playing.txt");
         boolean[] open = {false};

@@ -44,6 +44,14 @@ public final class LoaderInstaller {
         this(gameRunning, null);
     }
 
+    /** Imported code mods put into the game along with the graphs. */
+    private ModLibrary library;
+
+    public LoaderInstaller withMods(ModLibrary mods) {
+        library = mods;
+        return this;
+    }
+
     LoaderInstaller(BooleanSupplier gameRunning, Path record) {
         this.gameRunning = gameRunning;
         this.record = record;
@@ -117,6 +125,28 @@ public final class LoaderInstaller {
         for (Path graph : graphs)
             Files.copy(graph, wml.resolve("graphs").resolve(graph.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         Files.write(manifest, graphs.stream().map(g -> g.getFileName().toString()).toList(), StandardCharsets.UTF_8);
+        if (library != null) installMods(wml, library);
+    }
+
+    /** Copies imported mods in, takes out ones removed since, and adds a new mod's settings to wml.ini. */
+    private static void installMods(Path wml, ModLibrary library) throws IOException {
+        Path manifest = wml.resolve("ultimod-mods.txt");
+        if (Files.isRegularFile(manifest))
+            for (String name : Files.readAllLines(manifest, StandardCharsets.UTF_8))
+                if (name.endsWith(".dll") && !name.contains("/") && !name.contains("\\"))
+                    Files.deleteIfExists(wml.resolve("mods").resolve(name));
+        Path ini = wml.resolve("wml.ini");
+        String settings = Files.readString(ini, StandardCharsets.ISO_8859_1);
+        for (Path dll : library.codeMods()) {
+            Files.copy(dll, wml.resolve("mods").resolve(dll.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+            String section = ModLibrary.settingsSection(dll);
+            String header = "\n[" + ModLibrary.nameOf(dll).toLowerCase() + "]";
+            if (!section.isEmpty() && !("\n" + settings.toLowerCase()).contains(header))
+                settings += "\r\n" + section;
+        }
+        Files.writeString(ini, settings, StandardCharsets.ISO_8859_1);
+        Files.write(manifest, library.codeMods().stream().map(m -> m.getFileName().toString()).toList(),
+            StandardCharsets.UTF_8);
     }
 
     /** Takes the loader out; settings, graphs and the log stay. */

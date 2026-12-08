@@ -1,0 +1,131 @@
+package com.warnomodmaker.nodes;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Mods other people made. Code mods (a DLL and an optional settings file of the same name) are kept here and put into
+ * the game by {@link LoaderInstaller}; node graphs go into the graph list.
+ */
+public final class ModLibrary {
+    private static final long MAX_BYTES = 32L * 1024 * 1024;
+
+    private final Path folder;
+
+    public ModLibrary() {
+        this(Path.of(System.getProperty("user.home"), ".warno-mod-maker", "mods"));
+    }
+
+    ModLibrary(Path folder) {
+        this.folder = folder;
+    }
+
+    /** What an import added, by name. */
+    public record Imported(List<String> codeMods, List<String> graphs) {
+        public boolean isEmpty() {
+            return codeMods.isEmpty() && graphs.isEmpty();
+        }
+    }
+
+    /** The DLLs of the imported code mods. */
+    public List<Path> codeMods() {
+        if (!Files.isDirectory(folder)) return List.of();
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".dll")).sorted().toList();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
+    public static String nameOf(Path dll) {
+        String file = dll.getFileName().toString();
+        return file.substring(0, file.lastIndexOf('.'));
+    }
+
+    public void remove(Path dll) throws IOException {
+        Files.deleteIfExists(dll);
+        Files.deleteIfExists(folder.resolve(nameOf(dll) + ".ini"));
+    }
+
+    /** True if the file, or something in the zip, would run as code in the game. */
+    public static boolean containsCode(Path file) throws IOException {
+        String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".dll")) return true;
+        if (!name.endsWith(".zip")) return false;
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            return Collections.list(zip.entries()).stream()
+                .anyMatch(e -> e.getName().toLowerCase(Locale.ROOT).endsWith(".dll"));
+        }
+    }
+
+    /** Takes a .zip, a .dll or a .wmlgraph. Folders inside a zip are ignored: only file names are used. */
+    public Imported importFile(Path file, GraphStore graphs) throws IOException {
+        Imported result = new Imported(new ArrayList<>(), new ArrayList<>());
+        String name = file.getFileName().toString();
+        if (!name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            if (Files.size(file) > MAX_BYTES) throw new IOException(name + " is too large to be a mod.");
+            take(name, Files.readAllBytes(file), graphs, result);
+            Path settings = file.resolveSibling(name.replaceAll("(?i)\\.dll$", ".ini"));
+            if (name.toLowerCase(Locale.ROOT).endsWith(".dll") && Files.isRegularFile(settings))
+                take(settings.getFileName().toString(), Files.readAllBytes(settings), graphs, result);
+            return result;
+        }
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            for (ZipEntry entry : Collections.list(zip.entries())) {
+                if (entry.isDirectory() || entry.getSize() > MAX_BYTES) continue;
+                String path = entry.getName().replace('\\', '/');
+                String simple = path.substring(path.lastIndexOf('/') + 1);
+                if (!simple.matches("(?i).+\\.(dll|ini|wmlgraph)")) continue;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    take(simple, in.readNBytes((int) MAX_BYTES), graphs, result);
+                }
+            }
+        }
+        return result;
+    }
+
+    private void take(String file, byte[] bytes, GraphStore graphs, Imported result) throws IOException {
+        String lower = file.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(GraphStore.EXTENSION)) {
+            NodeGraph graph = NodeGraph.read(new String(bytes, StandardCharsets.UTF_8));
+            graphs.save(graphs.fileFor(graph.name), graph);
+            result.graphs().add(graph.name);
+            return;
+        }
+        // The loader and the graph runner come with UltiMod; a mod may not replace them.
+        if (lower.startsWith("xinput") || lower.equals("graphs.dll") || lower.equals("wml.ini")) return;
+        if (lower.endsWith(".dll") || lower.endsWith(".ini")) {
+            Files.createDirectories(folder);
+            Path target = folder.resolve(file);
+            Path temporary = folder.resolve(file + ".tmp");
+            Files.write(temporary, bytes);
+            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            if (lower.endsWith(".dll")) result.codeMods().add(nameOf(target));
+        }
+    }
+
+    /** The mod's own [section] of its settings file, or "" if it has none. */
+    static String settingsSection(Path dll) throws IOException {
+        Path settings = dll.resolveSibling(nameOf(dll) + ".ini");
+        if (!Files.isRegularFile(settings)) return "";
+        String header = "[" + nameOf(dll) + "]";
+        StringBuilder section = new StringBuilder();
+        boolean inside = false;
+        for (String line : Files.readAllLines(settings, StandardCharsets.ISO_8859_1)) {
+            if (line.trim().startsWith("[")) inside = line.trim().equalsIgnoreCase(header);
+            if (inside) section.append(line).append("\r\n");
+        }
+        return section.toString();
+    }
+}
