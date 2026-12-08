@@ -4,8 +4,8 @@ A Windows tool for WARNO modders with four workspaces:
 
 - **Editor** — open WARNO's NDF files and edit units, weapons, ammunition and more, one value at a time or in bulk. Units show their in-game picture.
 - **Combine** — merge any installed WARNO mods into one mod that loads in the current game, including mods made for older WARNO versions.
-- **Maps** — rebuild any skirmish map in Conquest or Destruction, and change its lobby name, players, times of day and zone points, as a mod.
-- **Nodes** — change how the computer opponent and some game rules behave by wiring boxes together, no code. Single player. [Guide](docs/NODES.md).
+- **Map Editor** — rebuild any skirmish map in Conquest or Destruction, and change its lobby name, players, times of day and zone points, as a mod.
+- **Node Editor** — change how the computer opponent and some game rules behave by wiring boxes together, no code. Single player. [Guide](docs/NODES.md).
 
 ![The Combine workspace planning a merge of UltiAI and RebsFRAGO](docs/screenshots/combine.png)
 
@@ -61,7 +61,7 @@ Every mod you combine remains the work of its original author, who keeps full cr
 
 ---
 
-## Maps
+## Map Editor
 
 Every skirmish scenario WARNO ships is listed with its map and game mode. Tick the ones you want, select one to change its settings, and build them into a mod. Each becomes a new scenario next to the original, which stays as it is.
 
@@ -125,11 +125,11 @@ build.bat
 
 | Folder | Contents |
 |--------|----------|
-| `src/com/warnomodmaker/gui` | Editor windows and dialogs; `gui/combine` is the Combine workspace, `gui/maps` the Maps workspace |
+| `src/com/warnomodmaker/gui` | Editor windows and dialogs; `gui/combine` is the Combine workspace, `gui/maps` the Map Editor |
 | `src/com/warnomodmaker/model`, `parser` | NDF text model, parser and writer used by the editor |
 | `src/com/warnomodmaker/combine` | Combine engine: mod scanning, planning, merging, version migration, WARNO SDK and validation |
 | `src/com/warnomodmaker/combine/ndf` | Compiled NDF database reader, writer and merger; unit picture atlases |
-| `src/com/warnomodmaker/nodes`, `gui/nodes` | Nodes workspace: graph model, node list, loader install |
+| `src/com/warnomodmaker/nodes`, `gui/nodes` | Node Editor: graph model, node list, loader install |
 | `resources/wml` | The mod loader built from [WarnoModLoader](https://github.com/Samy109/WarnoModLoader), bundled into the app |
 | `src/test/java` | Tests |
 
@@ -137,7 +137,7 @@ build.bat
 
 ## Troubleshooting
 
-- **WARNO isn't found** — choose the WARNO folder (the one with `WARNO.exe`) with the folder button in Combine or Maps.
+- **WARNO isn't found** — choose the WARNO folder (the one with `WARNO.exe`) with the folder button in Combine or Map Editor.
 - **No unit pictures** — the Editor finds WARNO through Steam; pictures appear for units whose `ButtonTexture` WARNO has a picture for.
 - **A map build stops with a WARNO error dialog** — WARNO shows it even when running in the background. Click OK; the log says which step failed. Scenarios of your own in `Saved Games\EugenSystems\WARNO\Scenario` are generated too, so a broken one there stops the build.
 - **A build fails with a WARNO error** — the log names the database and the mod involved; the previous output is restored automatically.

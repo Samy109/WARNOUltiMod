@@ -1,13 +1,13 @@
-# Nodes: change how WARNO behaves, without code
+# Node Editor: change how WARNO behaves, without code
 
 Wire boxes together to change the computer opponent's decisions and some
 gameplay rules, then press **Play with mods**. Single player only.
 
-![The Nodes workspace](screenshots/nodes.png)
+![The Node Editor](screenshots/nodes.png)
 
 ## First mod in five steps
 
-1. Open the **Nodes** workspace.
+1. Open the **Node Editor** tab.
 2. Press **Examples** and choose **More attacks**.
 3. Click the `1.5` on the Multiply node and type another number.
 4. Check that the right-hand panel says **Ready to play**, and that the graph is
@@ -60,10 +60,10 @@ one, send its `.wmlgraph` file.
   **Every Nth time** or **Cooldown** straight after them.
 - **Damage** and **Block a unit effect** apply to every unit, including yours.
 - Only one graph can **Choose lane**.
-- Nodes cannot create custom missions or order units. That takes a C++ mod: see
+- The Node Editor cannot create custom missions or order units. That takes a C++ mod: see
   [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 - Variables reset at the start of each match.
-- Nodes is new: graphs are checked against the mod runner, but their effect on a
+- The Node Editor is new: graphs are checked against the mod runner, but their effect on a
   match has had little play-testing. **Game log** shows what loaded and what
   your Log nodes wrote.
 - After a WARNO update, a hook that can no longer be found stays off and the

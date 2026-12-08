@@ -284,15 +284,15 @@ public class MainWindow extends JFrame implements FileLoader {
         JPanel cards = new JPanel(layout);
         cards.add(editor, "Editor");
         cards.add(combinePanel, "Combine");
-        cards.add(mapModePanel, "Maps");
-        cards.add(nodesPanel, "Nodes");
+        cards.add(mapModePanel, "Map Editor");
+        cards.add(nodesPanel, "Node Editor");
 
         JPanel rail = new JPanel();
         rail.setLayout(new BoxLayout(rail, BoxLayout.Y_AXIS));
         rail.setBackground(WarnoTheme.SIDEBAR);
         rail.setBorder(WarnoTheme.pad(12, 6, 12, 6));
         ButtonGroup navigation = new ButtonGroup();
-        for (String name : new String[]{"Editor", "Combine", "Maps", "Nodes"}) {
+        for (String name : new String[]{"Editor", "Combine", "Map Editor", "Node Editor"}) {
             boolean isEditor = name.equals("Editor");
             JToggleButton button = new JToggleButton(name, isEditor);
             button.setMaximumSize(new Dimension(88, 36));
@@ -303,8 +303,8 @@ public class MainWindow extends JFrame implements FileLoader {
                 layout.show(cards, name);
                 menuBar.setVisible(isEditor);
                 if (name.equals("Combine")) combinePanel.activate();
-                if (name.equals("Maps")) mapModePanel.activate();
-                if (name.equals("Nodes")) nodesPanel.activate();
+                if (name.equals("Map Editor")) mapModePanel.activate();
+                if (name.equals("Node Editor")) nodesPanel.activate();
             });
         }
         JPanel workspace = new JPanel(new BorderLayout());

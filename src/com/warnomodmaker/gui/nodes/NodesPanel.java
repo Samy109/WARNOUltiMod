@@ -33,7 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The Nodes workspace: build WARNO behaviour mods by wiring nodes, then play with them. */
+/** The Node Editor workspace: build WARNO behaviour mods by wiring nodes, then play with them. */
 public final class NodesPanel extends JPanel {
     private static final char ICON_ADD = '', ICON_DELETE = '',
         ICON_UNDO = '', ICON_REDO = '', ICON_FIT = '', ICON_PLAY = '', ICON_LOG = '',
@@ -161,7 +161,7 @@ public final class NodesPanel extends JPanel {
         mark.add(WarnoTheme.icon(ICON_NODES, 18, WarnoTheme.ACCENT));
         brand.add(mark, BorderLayout.WEST);
         JPanel brandText = column();
-        put(brandText, WarnoTheme.title("Nodes", 19), 0);
+        put(brandText, WarnoTheme.title("Node Editor", 19), 0);
         put(brandText, WarnoTheme.caption("Behaviour mods without code"), 0);
         brand.add(brandText, BorderLayout.CENTER);
         put(top, brand, 16);
@@ -620,7 +620,7 @@ public final class NodesPanel extends JPanel {
     }
 
     private void error(String message) {
-        JOptionPane.showMessageDialog(this, message, "Nodes", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "Node Editor", JOptionPane.WARNING_MESSAGE);
     }
 
     // ───────────── Renderers ─────────────

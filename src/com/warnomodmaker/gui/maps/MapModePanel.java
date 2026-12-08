@@ -33,7 +33,7 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
- * The Maps workspace: rebuilds WARNO skirmish scenarios as new scenarios in a mod, with the game mode (Conquest or
+ * The Map Editor workspace: rebuilds WARNO skirmish scenarios as new scenarios in a mod, with the game mode (Conquest or
  * Destruction) and other map parameters changed: lobby name, players, environments, size and density labels, rivers
  * and each command zone's points.
  */
@@ -120,7 +120,7 @@ public final class MapModePanel extends JPanel {
         mark.add(WarnoTheme.icon(ICON_MAP, 18, WarnoTheme.ACCENT));
         brand.add(mark, BorderLayout.WEST);
         JPanel brandText = column();
-        brandText.add(WarnoTheme.title("Maps", 19));
+        brandText.add(WarnoTheme.title("Map Editor", 19));
         brandText.add(WarnoTheme.caption("Game modes and map settings"));
         brand.add(brandText, BorderLayout.CENTER);
         add(content, brand, 20);
@@ -499,13 +499,13 @@ public final class MapModePanel extends JPanel {
                 jobs.add(new MapModeConverter.Job(scenario, s));
             }
         } catch (RuntimeException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Maps", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Map Editor", JOptionPane.ERROR_MESSAGE);
             return;
         }
         String list = jobs.stream().limit(12).map(j -> "  " + j.scenario.name + " → " + j.settings.scenarioName + " (" + j.settings.mode.label + ")")
             .collect(Collectors.joining("\n")) + (jobs.size() > 12 ? "\n  …and " + (jobs.size() - 12) + " more" : "");
         int answer = JOptionPane.showConfirmDialog(this, "Build these scenarios into the mod '" + modName + "'?\n\n" + list
-            + "\n\nWARNO's tools run in the background; this takes a few minutes.", "Maps", JOptionPane.OK_CANCEL_OPTION);
+            + "\n\nWARNO's tools run in the background; this takes a few minutes.", "Map Editor", JOptionPane.OK_CANCEL_OPTION);
         if (answer != JOptionPane.OK_OPTION) return;
         WarnoPaths current = paths;
         run("Building scenarios", token -> {
@@ -513,7 +513,7 @@ public final class MapModePanel extends JPanel {
                 percent -> SwingUtilities.invokeLater(() -> progressBar.setValue(percent)), token);
             log("Done: " + built.size() + " scenario(s) in the mod '" + modName + "'. Activate it in WARNO's mod center to play them.");
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, built.size() + " scenario(s) were added to the mod '" + modName
-                + "'.\nActivate it in WARNO's mod center; they appear in skirmish and multiplayer.", "Maps", JOptionPane.INFORMATION_MESSAGE));
+                + "'.\nActivate it in WARNO's mod center; they appear in skirmish and multiplayer.", "Map Editor", JOptionPane.INFORMATION_MESSAGE));
         });
     }
 
@@ -538,7 +538,7 @@ public final class MapModePanel extends JPanel {
                 String message = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
                 log("Error: " + message);
                 if (!(cause instanceof CombineException)) cause.printStackTrace();
-                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, message, "Maps", JOptionPane.ERROR_MESSAGE));
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, message, "Map Editor", JOptionPane.ERROR_MESSAGE));
             } finally {
                 operation = null;
                 SwingUtilities.invokeLater(() -> setBusy(false, ""));
