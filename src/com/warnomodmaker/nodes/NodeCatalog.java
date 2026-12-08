@@ -188,6 +188,15 @@ public final class NodeCatalog {
         fact("effect_type", "Effect type", PortType.TEXT, EFFECT_TYPE, "The bonus or penalty, such as IncreaseSpeed.");
         fact("mission_health", "Mission health", PortType.NUMBER, STATE,
             "Average health of the mission's units, 1 untouched to 0; -1 if unknown. Only under mission events.");
+        fact("mission_distance", "Distance to target", PortType.NUMBER, STATE,
+            "How far the middle of the mission's units is from its target, in map units (the map is about two "
+                + "million wide). -1 if unknown. Only under mission events.");
+        value("enemies_near", "Enemies near units", FACTS, PortType.NUMBER, STATE,
+            "How many enemy units this computer player can see within the radius of the mission's units.",
+            List.of(), number("radius", "Radius", "50000"));
+        value("enemies_at_target", "Enemies at target", FACTS, PortType.NUMBER, STATE,
+            "How many enemy units this computer player can see within the radius of the mission's target.",
+            List.of(), number("radius", "Radius", "50000"));
         fact("match_seconds", "Seconds into match", PortType.NUMBER, 0,
             "Real seconds since the match began, including time spent paused.");
         value("chance", "Random chance", FACTS, PortType.BOOL, "Yes this percentage of the times it is asked.",
@@ -241,6 +250,10 @@ public final class NodeCatalog {
                 + "wide). Use Take over mission, and put a Cooldown before this. Experimental.",
             List.of("then"), List.of(new Param("order", "Order", ParamKind.TEXT, "MoveAndAttack")),
             number("offset_x", "Offset X", "0"), number("offset_y", "Offset Y", "0"));
+        step("order_nearest_enemy", "Order units at nearest enemy", ACTIONS, Kind.ACTION, STATE,
+            "Orders the mission's units to the closest enemy they can see within the radius. Use Take over mission, "
+                + "and put a Cooldown before this. Experimental.", List.of("then"),
+            List.of(new Param("order", "Order", ParamKind.TEXT, "MoveAndAttack")), number("radius", "Radius", "100000"));
         step("repeat_mission", "Start another like this", ACTIONS, Kind.ACTION, STATE,
             "Starts one more mission like the event's. At most 50 a match. Only under mission events.",
             List.of("then"), List.of());

@@ -43,7 +43,9 @@ click a problem to jump to its node.
 Load the **Attack from the side** example. **Take over mission** stops the game
 ordering that attack's units; **Order units** then sends them to the target plus
 your offset (the map is about two million wide). Keep a **Cooldown** before it.
-**Mission health** and **Start another like this** work under mission events.
+**Mission health** and **Start another like this** work under mission events, as
+do **Distance to target**, **Enemies near units**, **Enemies at target** and
+**Order units at nearest enemy**. Enemies are only those the computer can see.
 Splitting units into groups needs a C++ mod:
 [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 
