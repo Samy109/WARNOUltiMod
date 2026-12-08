@@ -169,7 +169,7 @@ public final class NodeGraphTest {
     private static void everyNode(Path temp, List<Path> files) throws IOException {
         long events = NodeCatalog.all().stream().filter(t -> t.kind() == Kind.EVENT).count();
         System.out.println("editor offers " + NodeCatalog.all().size() + " nodes, " + events + " of them events");
-        check(events == 82, "one event node per hook, found " + events);
+        check(events == 84, "one event node per hook, found " + events);
         for (NodeType type : NodeCatalog.all()) {
             NodeGraph graph = new NodeGraph();
             graph.name = type.id();

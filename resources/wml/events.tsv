@@ -81,3 +81,5 @@ Production_Start	Economy		1			0	Runs each time the game does this. Use it when y
 Production_Complete	Economy		1			0	Runs each time the game does this. Use it when you react to a reinforcement arriving. Watch out: Fires for human and AI purchases.
 UnitEffect_Apply	Effects		1			0	Runs each time the game does this. Use it when you tweak or block a particular buff or penalty (HookVirtual on one TUnitEffect...Descriptor). Watch out: If you block Apply, block Remove too.
 UnitEffect_Remove	Effects		1			0	Runs each time the game does this. Use it when pair it with UnitEffect_Apply.
+Entities_Appeared	World		1			0	Runs each time the game does this. Use it when you need to know when something new shows up in the match. Watch out: Display side. Includes more than units.
+Entities_Gone	World		1			0	Runs each time the game does this. Use it when you need to know when units are destroyed. Watch out: Display side. Includes more than units; for the computer's own losses prefer Brain_OnUnitsRemoved.
