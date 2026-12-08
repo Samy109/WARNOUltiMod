@@ -1,10 +1,11 @@
 # WARNO Mod Maker (UltiMod)
 
-A Windows tool for WARNO modders with three workspaces:
+A Windows tool for WARNO modders with four workspaces:
 
 - **Editor** — open WARNO's NDF files and edit units, weapons, ammunition and more, one value at a time or in bulk. Units show their in-game picture.
 - **Combine** — merge any installed WARNO mods into one mod that loads in the current game, including mods made for older WARNO versions.
 - **Maps** — rebuild any skirmish map in Conquest or Destruction, and change its lobby name, players, times of day and zone points, as a mod.
+- **Nodes** — change how the computer opponent and some game rules behave by wiring boxes together, no code. Single player. [Guide](docs/NODES.md).
 
 ![The Combine workspace planning a merge of UltiAI and RebsFRAGO](docs/screenshots/combine.png)
 
@@ -128,6 +129,8 @@ build.bat
 | `src/com/warnomodmaker/model`, `parser` | NDF text model, parser and writer used by the editor |
 | `src/com/warnomodmaker/combine` | Combine engine: mod scanning, planning, merging, version migration, WARNO SDK and validation |
 | `src/com/warnomodmaker/combine/ndf` | Compiled NDF database reader, writer and merger; unit picture atlases |
+| `src/com/warnomodmaker/nodes`, `gui/nodes` | Nodes workspace: graph model, node list, loader install |
+| `resources/wml` | The mod loader built from [WarnoModLoader](https://github.com/Samy109/WarnoModLoader), bundled into the app |
 | `src/test/java` | Tests |
 
 ---

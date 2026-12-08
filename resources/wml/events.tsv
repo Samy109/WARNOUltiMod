@@ -1,0 +1,83 @@
+# hook	group	subject	virtual	scalar outputs name:type	result	hot	help
+Global_Update	Tick		0			0	Runs each time the game does this. Use it when you need one callback per AI tick, whatever the number of players. Watch out: Only runs while a strategic AI exists. For every battle tick use Sim_Tick.
+Engine_Init	Tick	engine	0	player:int		0	Runs each time the game does this. Use it when you keep per-player state and must reset it when a match starts. Watch out: Fires once per AI player.
+Engine_Think	Tick	engine	0	tick:int		0	Runs each time the game does this. Use it when you want to act once per decision step of each AI player: inspect missions, cancel one, change your own plan. The default choice for 'custom AI logic'. Watch out: Call the original first if you want to see this tick's results.
+Engine_LateUpdate	Tick	engine	0			0	Runs each time the game does this. Use it when you need the follow-up pass, after world events were processed. Watch out: Usually Engine_Think is the better place.
+Engine_SwitchStrategy	Strategy	engine	0			0	Runs each time the game does this. Use it when you want to see or react to a strategy file being swapped in. Watch out: Runs every think and usually does nothing.
+Brain_ApplySequence	Strategy	brain	0			0	Runs each time the game does this. Use it when a new set of generators is installed and you want to inspect it. Watch out: Rare: only at start and on strategy changes.
+Brain_RunGenerators	Strategy	brain	0			0	Runs each time the game does this. Use it when you want code to run just before or after the AI tops up missions. Watch out: Not every AI player runs generators.
+Brain_ProcessGenerator	Strategy	brain	0	difficulty:int,allies_available:int,cyclic:int	int	0	Runs each time the game does this. Use it when you want to ban or gate a mission type ('no air strikes before minute 10'): return 0 without calling the original. Watch out: To change HOW MANY, use Brain_CountForGenerator instead.
+Brain_CountForGenerator	Strategy	brain	0	cycle:int		0	Runs each time the game does this. Use it when you want more or fewer attacks, defenses, recon and so on: call the original, then change out->target. Watch out: Keep it bounded; the AI creates missions until the target is met.
+Brain_AddMission	Missions	brain	0			0	Runs each time the game does this. Use it when you want to log, count or tag every mission the AI creates. Watch out: Skipping it leaves callers with no mission and will crash: block types in Brain_ProcessGenerator instead.
+Brain_UpdateMissions	Missions	brain	0			0	Runs each time the game does this. Use it when you want to run before or after all missions update. Watch out: For one mission use Mission_Tick.
+Brain_CreateRequestedMissions	Missions	brain	0			0	Runs each time the game does this. Use it when you change how player requests become missions. Watch out: Runs every think.
+Brain_CancelDroppedRequests	Missions	brain	0			0	Runs each time the game does this. Use it when you want to react to withdrawn requests. Watch out: Runs every think.
+Mission_Tick	Missions	mission	0		bool	0	Runs each time the game does this. Use it when you need to watch or steer each live mission every tick. Watch out: Return false only to destroy the mission.
+Mission_RunStateMachine	Missions	mission	0		bool	0	Runs each time the game does this. Use it when you want every state change: compare Mission::State() before and after. See mods/mission_log. Watch out: Frequent; do not log every call.
+Mission_Restart	Missions	mission	0			0	Runs each time the game does this. Use it when a mission goes back to planning and your per-mission data must reset. Watch out: Not a good place to force restarts; call it instead.
+Mission_ReleaseUnits	Missions	mission	0	notify:int		0	Runs each time the game does this. Use it when you want to know when units become free again. Watch out: Often called with an empty list.
+CommandZones_Refresh	Managers		0			0	Runs each time the game does this. Use it when you change which command zones the AI considers. Watch out: Zone list layout is not documented.
+CommandZones_Assign	Managers		0			0	Runs each time the game does this. Use it when you want to run around the assignment of zones to missions.
+AirStrikes_Update	Managers		0			0	Runs each time the game does this. Use it when you add rules around air strike handling, e.g. suppress it for a while by not calling the original. Watch out: Skipping stops strikes being managed.
+ArtilleryStrikes_Update	Managers		0			0	Runs each time the game does this. Use it when the same for artillery fire requests.
+Conditions_Update	Managers		0			0	Runs each time the game does this. Use it when you want to run around unit behaviour transitions. Watch out: For one transition test use Condition_Evaluate.
+Conditions_Refresh	Managers		0			0	Runs each time the game does this. Use it when rarely needed; refreshes condition inputs.
+AttackPaths_Update	Managers		0			0	Runs each time the game does this. Use it when you add logic around tactical attack paths.
+Transports_Update	Managers		0			0	Runs each time the game does this. Use it when you watch or pause AI transport jobs. Watch out: Pausing can strand loaded infantry.
+Corridor_Choose	Corridors	descriptor	0		int	0	Runs each time the game does this. Use it when you decide WHICH LANE the AI attacks or defends: return a corridor id. Watch out: Only return ids the original has returned before, or 0xFFFFFFFF.
+CorridorAttack_PickCorridor	Corridors	mission	0		int	0	Runs each time the game does this. Use it when you want per-mission control of corridor attacks. Watch out: Use Corridor_Choose unless you need the mission.
+Corridors_Update	Corridors		0	tick:int		0	Runs each time the game does this. Use it when you read or react to corridor evaluation. Watch out: Scoring is not documented.
+FrontLine_Update	Map		0			0	Runs each time the game does this. Use it when you react to the front line being recomputed. Watch out: Layout not documented.
+ThreatMap_Update	Map		0			0	Runs each time the game does this. Use it when you read or edit the AI's gun-threat grid after it is rebuilt. Watch out: The bit layout of the grid is not documented.
+Danger_AtCell	Map		0	cell:int,type:int	float	1	Runs each time the game does this. Use it when you make the AI braver or more careful: scale the returned danger. Watch out: Extremely hot and multi-threaded. No logging, no locks.
+Occupancy_Update	Map		0			0	Runs each time the game does this. Use it when you track which positions units hold. Watch out: Layout not documented.
+Path_Find	Paths		0		bool	0	Runs each time the game does this. Use it when you observe or veto individual route searches. Watch out: To shape routes, use Path_CellCost.
+UnitAction_Update	Units		0			0	Runs each time the game does this. Use it when you want one callback for all unit-level behaviour. Watch out: Very frequent; filter by class early.
+Damage_ProcessQueue	Combat		0			0	Runs each time the game does this. Use it when you want to act before or after a tick's damage lands. Watch out: Skipping it means nobody takes damage.
+Damage_QueueHit	Combat		0	amount:float		0	Runs each time the game does this. Use it when you scale or filter damage: change amount before calling the original. Watch out: The other arguments are not documented.
+Weapon_FireShot	Combat		0	index:int		0	Runs each time the game does this. Use it when you count shots or add rules for firing. Watch out: Frequent in combat.
+Missile_Launch	Combat		0			0	Runs each time the game does this. Use it when you observe or restrict missile launches. Watch out: Nine undocumented arguments: pass all through.
+Weapons_SetEnabled	Combat		0	enabled:int		0	Runs each time the game does this. Use it when you want weapons-free / weapons-hold effects: change or call it. Watch out: Needs the unit's weapon object, which you get from a hook.
+Unit_Heal	Combat		0	kind:int		0	Runs each time the game does this. Use it when you change healing, e.g. field repair rates. Watch out: value_bits holds a float.
+Scanner_Update	Spotting		0			0	Runs each time the game does this. Use it when you add rules around spotting. Watch out: Skipping it freezes detection.
+Visibility_Update	Spotting		0			0	Runs each time the game does this. Use it when you add rules around visibility. Watch out: Skipping it freezes line of sight.
+Vision_AddModifier	Spotting		0			0	Runs each time the game does this. Use it when you scale or block vision bonuses (weather, optics mods). Watch out: Keep Add and Remove consistent.
+Vision_RemoveModifier	Spotting		0			0	Runs each time the game does this. Use it when pair it with Vision_AddModifier.
+Income_AddModifier	Economy		0	kind:int		0	Runs each time the game does this. Use it when you change economy rules. Watch out: Mostly fires from scripted bonuses.
+Income_RemoveModifier	Economy		0	kind:int		0	Runs each time the game does this. Use it when pair it with Income_AddModifier.
+Order_Queue	Orders		0			0	Runs each time the game does this. Use it when you log every order issued, by players and AI. Watch out: The order message is not documented. Do not alter human players' orders.
+Transport_ProcessLoads	World		0			0	Runs each time the game does this. Use it when you add rules around loading transports.
+District_UnitEntered	World		0			0	Runs each time the game does this. Use it when you react to units entering towns.
+District_UnitLeft	World		0			0	Runs each time the game does this. Use it when you react to units leaving towns.
+Brain_Start	Brain	brain	1			0	Runs each time the game does this. Use it when one-time setup per AI player. Watch out: Called every think; the original guards itself.
+Brain_HandleRequests	Brain	brain	1			0	Runs each time the game does this. Use it when you want to react to your own requests to an AI ally. Watch out: Runs every think, request or not.
+Brain_OnUnitsRemoved	Brain	brain	1			0	Runs each time the game does this. Use it when you track units yourself and must forget dead or lost ones. Watch out: The list is often empty.
+Brain_CountCustom	Brain	brain	1	cycle:int		0	Runs each time the game does this. Use it when you are changing counts for ratio-based generator types. Watch out: Brain_CountForGenerator already covers these; prefer it.
+Engine_CreateBrain	Brain	engine	1			0	Runs each time the game does this. Use it when you want to note the brain object as it is created. Watch out: Rare.
+Mission_Initialize	Mission	mission	1			0	Runs each time the game does this. Use it when a mission of a given type starts and you want to set it up. Watch out: Hook the specific class with HookVirtual.
+Mission_Cancel	Mission	mission	1			0	Runs each time the game does this. Use it when you want to know why missions fail, or veto a cancellation. Watch out: To cancel one yourself call wml::ai::CancelMission.
+Mission_GetLocation	Mission	mission	1			0	Runs each time the game does this. Use it when you need to know where a mission is aimed. Watch out: Pass a3 and a4 through unchanged.
+Mission_GetProductionRequest	Mission	mission	1			0	Runs each time the game does this. Use it when you want to see what a mission wants to buy. Watch out: The returned structure is not documented.
+Mission_Prepare	Mission	mission	1		bool	0	Runs each time the game does this. Use it when you want to delay planning or reject a target: return false to retry later. Watch out: Holding forever freezes the mission.
+Mission_BeginProduction	Mission	mission	1		bool	0	Runs each time the game does this. Use it when you want to delay a mission's purchases. Watch out: False means 'try again next tick'.
+Mission_UpdateProduction	Mission	mission	1		bool	0	Runs each time the game does this. Use it when you watch a mission waiting for reinforcements. Watch out: Mission::UnitCount() grows here.
+Mission_Launch	Mission	mission	1		bool	0	Runs each time the game does this. Use it when you decide WHEN an operation goes in: wait for more units, for artillery, or for a time. Return false to hold. Watch out: Running missions come back through here: only delay the first launch.
+Mission_UpdateRunning	Mission	mission	1		bool	0	Runs each time the game does this. Use it when you add behaviour during an operation: retreat rules, aborting a failing attack. Watch out: Frequent.
+Mission_OnFinished	Mission	mission	1			0	Runs each time the game does this. Use it when you score or record how a mission ended. Watch out: Cancelled missions pass through here too.
+Mission_Reset	Mission	mission	1			0	Runs each time the game does this. Use it when you cache data on a mission and must drop it before a restart.
+Condition_Evaluate	Conditions		1		bool	1	Runs each time the game does this. Use it when you change when units switch behaviour: when to flee, supply, hide. Hook the specific TCondition_ class. Watch out: Hundreds of thousands of calls.
+SequenceCondition_Evaluate	Conditions		1		bool	0	Runs each time the game does this. Use it when you control strategy PHASE changes: force or block a transition from your NDF strategy.
+Chooser_Commit	Production		1			0	Runs each time the game does this. Use it when you want to see purchases being recorded.
+Chooser_RefreshCatalog	Production		1			0	Runs each time the game does this. Use it when you react to the set of buyable units changing.
+Chooser_Choose	Production		1	kind:int,context:int		0	Runs each time the game does this. Use it when you want to see WHICH UNITS the AI picks (out_choices). Watch out: Editing the list is untested.
+ProductionHandler_CreateChooser	Production		1	player:int		0	Runs each time the game does this. Use it when setup per AI player's shopping logic. Watch out: Rare.
+UnitAction_Restart	Units		1			0	Runs each time the game does this. Use it when a unit's current action is interrupted.
+UnitAction_Tick	Units		1			0	Runs each time the game does this. Use it when you add per-tick micro to one action type (HookVirtual). Watch out: Very frequent.
+UnitAction_Start	Units		1			0	Runs each time the game does this. Use it when you change or block the order a unit is about to get. Watch out: Blocking leaves the action waiting.
+Path_CellCost	Paths		1	cell:int	float	1	Runs each time the game does this. Use it when you shape the ROUTES units take: raise the cost of cells to avoid. Watch out: Extremely hot and multi-threaded.
+UnitStateMachine_Build	Units		1			0	Runs each time the game does this. Use it when you want to know when a unit's behaviour tree is built. Watch out: Tree layout is not documented.
+Sim_Tick	World		1			0	Runs each time the game does this. Use it when you need an every-tick callback in any battle, with or without AI. Watch out: This is the simulation thread: keep it short.
+Production_Start	Economy		1			0	Runs each time the game does this. Use it when you watch purchases begin.
+Production_Complete	Economy		1			0	Runs each time the game does this. Use it when you react to a reinforcement arriving. Watch out: Fires for human and AI purchases.
+UnitEffect_Apply	Effects		1			0	Runs each time the game does this. Use it when you tweak or block a particular buff or penalty (HookVirtual on one TUnitEffect...Descriptor). Watch out: If you block Apply, block Remove too.
+UnitEffect_Remove	Effects		1			0	Runs each time the game does this. Use it when pair it with UnitEffect_Apply.

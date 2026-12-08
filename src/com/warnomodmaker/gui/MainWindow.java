@@ -2,6 +2,7 @@ package com.warnomodmaker.gui;
 
 import com.warnomodmaker.gui.combine.CombinePanel;
 import com.warnomodmaker.gui.maps.MapModePanel;
+import com.warnomodmaker.gui.nodes.NodesPanel;
 import com.warnomodmaker.gui.theme.WarnoTheme;
 import com.warnomodmaker.gui.components.StatusBar;
 import com.warnomodmaker.gui.components.EnhancedTabbedPane;
@@ -44,6 +45,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
     private final CombinePanel combinePanel = new CombinePanel();
     private final MapModePanel mapModePanel = new MapModePanel();
+    private final NodesPanel nodesPanel = new NodesPanel();
     private JMenuBar menuBar;
     private StatusBar statusBar;
 
@@ -282,13 +284,14 @@ public class MainWindow extends JFrame implements FileLoader {
         cards.add(editor, "Editor");
         cards.add(combinePanel, "Combine");
         cards.add(mapModePanel, "Maps");
+        cards.add(nodesPanel, "Nodes");
 
         JPanel rail = new JPanel();
         rail.setLayout(new BoxLayout(rail, BoxLayout.Y_AXIS));
         rail.setBackground(WarnoTheme.SIDEBAR);
         rail.setBorder(WarnoTheme.pad(12, 6, 12, 6));
         ButtonGroup navigation = new ButtonGroup();
-        for (String name : new String[]{"Editor", "Combine", "Maps"}) {
+        for (String name : new String[]{"Editor", "Combine", "Maps", "Nodes"}) {
             boolean isEditor = name.equals("Editor");
             JToggleButton button = new JToggleButton(name, isEditor);
             button.setMaximumSize(new Dimension(88, 36));
@@ -300,6 +303,7 @@ public class MainWindow extends JFrame implements FileLoader {
                 menuBar.setVisible(isEditor);
                 if (name.equals("Combine")) combinePanel.activate();
                 if (name.equals("Maps")) mapModePanel.activate();
+                if (name.equals("Nodes")) nodesPanel.activate();
             });
         }
         JPanel workspace = new JPanel(new BorderLayout());
@@ -939,6 +943,13 @@ public class MainWindow extends JFrame implements FileLoader {
             if (choice == JOptionPane.YES_OPTION) combinePanel.requestCancel();
             return;
         }
+        if (nodesPanel.isBusy()) {
+            int choice = JOptionPane.showConfirmDialog(this,
+                "WARNO is being played with mods. If you close now, the mod loader stays in the game folder\n"
+                    + "until you next use Play with mods. Close anyway?",
+                "Playing with mods", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) return;
+        }
         List<FileTabState> modifiedTabs = new ArrayList<>();
         for (FileTabState tabState : tabStates) {
             if (tabState.isModified()) {
@@ -978,6 +989,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
         combinePanel.shutdown();
         mapModePanel.shutdown();
+        nodesPanel.shutdown();
         dispose();
         System.exit(0);
     }
@@ -1913,6 +1925,13 @@ public class MainWindow extends JFrame implements FileLoader {
 
 
     private void closeAllTabs(ActionEvent e) {
+        if (nodesPanel.isBusy()) {
+            int choice = JOptionPane.showConfirmDialog(this,
+                "WARNO is being played with mods. If you close now, the mod loader stays in the game folder\n"
+                    + "until you next use Play with mods. Close anyway?",
+                "Playing with mods", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) return;
+        }
         List<FileTabState> modifiedTabs = new ArrayList<>();
         for (FileTabState tabState : tabStates) {
             if (tabState.isModified()) {

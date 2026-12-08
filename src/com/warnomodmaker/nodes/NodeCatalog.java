@@ -1,0 +1,335 @@
+package com.warnomodmaker.nodes;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Every node the editor offers. Ids, ports and the facts each rule or event offers must match the graph runner
+ * ({@code mods/graphs/graph.h} in WarnoModLoader); NodeGraphTest checks that the runner accepts what is built here.
+ * Event nodes come from {@code /wml/events.tsv}, generated from the loader's own hook list.
+ */
+public final class NodeCatalog {
+    public enum PortType {
+        NUMBER("number"), BOOL("yes/no"), TEXT("text");
+
+        public final String label;
+
+        PortType(String label) {
+            this.label = label;
+        }
+    }
+
+    public enum Kind { VALUE, RULE, EVENT, FLOW, ACTION }
+
+    public enum ParamKind { NUMBER, TEXT, BOOL, VARIABLE, MESSAGE }
+
+    // Facts a rule or event can offer to the nodes feeding it.
+    public static final int CURRENT = 1, MISSION_TYPE = 2, UNITS = 4, FIRST_LAUNCH = 8,
+        PLAYER = 16, STATE = 32, GAME_LANE = 64, EFFECT_TYPE = 128;
+
+    public static final String RULES = "Rules: what changes";
+    public static final String FACTS = "Facts";
+    public static final String VALUES = "Values";
+    public static final String VARIABLES = "Variables";
+    public static final String FLOW = "Flow";
+    public static final String ACTIONS = "Actions";
+    public static final String CONDITIONS = "Conditions";
+    public static final String MATHS = "Maths";
+    public static final String EVENTS = "Events: ";
+
+    public static final List<String> MISSION_TYPES = List.of("CorridorAttack", "ObjectiveAttack", "CorridorDefense",
+        "Defense", "CaptureCommandZone", "AirStrike", "Artillery", "AirReco", "Supply", "ProduceBuilding");
+    public static final List<String> STATES = List.of("Initialize", "Prepare", "RequestUnits", "Producing",
+        "ReadyToLaunch", "Running", "Finishing");
+    public static final List<String> EFFECT_TYPES = List.of("AddFatigue", "BonusExperienceLevel", "BonusHitRollECM",
+        "BonusPrecisionWhenTargeted", "ChangeTeam", "IncreaseChassisRotationSpeed", "IncreaseConcealmentBonus",
+        "IncreaseDamageTaken", "IncreaseDangerousness", "IncreaseDispersion", "IncreaseInfluenceValue",
+        "IncreaseOpticalStrength", "IncreaseSpecializedDetection", "IncreaseSpeed", "IncreaseTurretRotationSpeed",
+        "IncreaseVision", "MakeUnitVisible", "RaiseTag", "RemoveUnit", "ReplaceArmor", "SetSelectable",
+        "ShowLabelIcon", "TransportSlotNumberModification");
+
+    /** A data socket. {@code fallback} is the value a new node has while nothing is wired to the input. */
+    public record Port(String name, String label, PortType type, String fallback) {
+    }
+
+    /** A setting typed on the node itself. */
+    public record Param(String name, String label, ParamKind kind, String initial) {
+    }
+
+    public record NodeType(String id, String title, String category, String help, Kind kind, List<Port> inputs,
+                           List<Port> outputs, List<String> execOut, int needs, int offers, List<Param> params) {
+        public boolean isRule() {
+            return kind == Kind.RULE;
+        }
+
+        public boolean execIn() {
+            return kind == Kind.FLOW || kind == Kind.ACTION;
+        }
+
+        public Port input(String name) {
+            for (Port port : inputs) if (port.name().equals(name)) return port;
+            return null;
+        }
+
+        public Port output(String name) {
+            for (Port port : outputs) if (port.name().equals(name)) return port;
+            return null;
+        }
+    }
+
+    private static final Map<String, NodeType> TYPES = new LinkedHashMap<>();
+
+    private static void put(NodeType type) {
+        TYPES.put(type.id(), type);
+    }
+
+    private static Port number(String name, String label, String fallback) {
+        return new Port(name, label, PortType.NUMBER, fallback);
+    }
+
+    private static Port bool(String name, String label, String fallback) {
+        return new Port(name, label, PortType.BOOL, fallback);
+    }
+
+    private static Port text(String name, String label, String fallback) {
+        return new Port(name, label, PortType.TEXT, fallback);
+    }
+
+    private static void value(String id, String title, String category, PortType output, int needs, String help,
+                              List<Param> params, Port... inputs) {
+        put(new NodeType(id, title, category, help, Kind.VALUE, List.of(inputs),
+            List.of(new Port("out", "", output, null)), List.of(), needs, 0, params));
+    }
+
+    private static void value(String id, String title, String category, PortType output, String help, Port... inputs) {
+        value(id, title, category, output, 0, help, List.of(), inputs);
+    }
+
+    private static void fact(String id, String title, PortType output, int needs, String help) {
+        value(id, title, FACTS, output, needs, help, List.of());
+    }
+
+    private static void rule(String id, String title, int offers, String help, Port input) {
+        put(new NodeType(id, title, RULES, help, Kind.RULE, List.of(input), List.of(), List.of(), 0, offers, List.of()));
+    }
+
+    private static void step(String id, String title, String category, Kind kind, int needs, String help,
+                             List<String> execOut, List<Param> params, Port... inputs) {
+        put(new NodeType(id, title, category, help, kind, List.of(inputs), List.of(), execOut, needs, 0, params));
+    }
+
+    private static void binary(String id, String title, String category, PortType output, String b, String help) {
+        value(id, title, category, output, help, number("a", "A", "0"), number("b", "B", b));
+    }
+
+    static {
+        rules();
+        facts();
+        variables();
+        flowAndActions();
+        conditionsAndMaths();
+        events();
+    }
+
+    private static void rules() {
+        rule("rule_mission_count", "How many missions", CURRENT | MISSION_TYPE | PLAYER,
+            "Sets how many missions of a type the computer wants. At most 3 more than its plan asks for.",
+            number("value", "Wanted", null));
+        rule("rule_hold_launch", "Hold the attack", MISSION_TYPE | UNITS | FIRST_LAUNCH | PLAYER,
+            "While the answer is yes, a mission waits before launching. After many refusals in a row it goes anyway.",
+            bool("when", "Hold while", null));
+        rule("rule_hold_planning", "Delay planning", MISSION_TYPE | UNITS | FIRST_LAUNCH | PLAYER,
+            "While the answer is yes, a mission waits before choosing its target.", bool("when", "Delay while", null));
+        rule("rule_block_mission", "Forbid mission type", MISSION_TYPE | PLAYER,
+            "While the answer is yes, the computer creates no mission of that type.", bool("when", "Forbid when", null));
+        rule("rule_lane", "Choose lane", GAME_LANE | MISSION_TYPE | PLAYER,
+            "Picks the lane for an attack or defence. Only lanes the game has already used are accepted; -1 means "
+                + "none. Only one graph or mod can decide this.", number("value", "Lane", null));
+        rule("rule_block_phase", "Block phase change", 0,
+            "While the answer is yes, the computer's strategy does not move to its next phase.",
+            bool("when", "Block when", null));
+        rule("rule_path_cost", "Route cost", CURRENT,
+            "Changes how costly the computer thinks a map square is. Higher is avoided more.",
+            number("value", "Cost", null));
+        rule("rule_danger", "Danger", CURRENT, "Changes how dangerous the computer thinks a place is.",
+            number("value", "Danger", null));
+        rule("rule_damage", "Damage", CURRENT,
+            "Changes the damage of a hit, for every unit including yours. At most 10 times the game's value.",
+            number("value", "Damage", null));
+        rule("rule_block_effect", "Block a unit effect", EFFECT_TYPE,
+            "While the answer is yes, a bonus or penalty is not applied, for every unit including yours.",
+            bool("when", "Block when", null));
+    }
+
+    private static void facts() {
+        fact("current", "Game's value", PortType.NUMBER, CURRENT,
+            "The number the game was about to use: wanted missions, damage, danger or route cost.");
+        fact("mission_type", "Mission type", PortType.TEXT, MISSION_TYPE, "The kind of mission, such as CorridorAttack.");
+        fact("units", "Units in mission", PortType.NUMBER, UNITS, "How many units the mission has now.");
+        fact("first_launch", "First launch?", PortType.BOOL, FIRST_LAUNCH, "Yes until the mission has launched once.");
+        fact("state", "Mission state", PortType.TEXT, STATE, "Where the mission is: Producing, Running and so on.");
+        fact("player", "Computer player", PortType.NUMBER, PLAYER, "The number of the computer player.");
+        fact("game_lane", "Game's lane", PortType.NUMBER, GAME_LANE, "The lane the game picked, or -1.");
+        fact("effect_type", "Effect type", PortType.TEXT, EFFECT_TYPE, "The bonus or penalty, such as IncreaseSpeed.");
+        fact("match_seconds", "Seconds into match", PortType.NUMBER, 0,
+            "Real seconds since the match began, including time spent paused.");
+        value("chance", "Random chance", FACTS, PortType.BOOL, "Yes this percentage of the times it is asked.",
+            number("percent", "Percent", "50"));
+        value("random_number", "Random number", FACTS, PortType.NUMBER, "A random number between Low and High.",
+            number("low", "Low", "0"), number("high", "High", "10"));
+        value("number", "Number", VALUES, PortType.NUMBER, 0, "A fixed number.",
+            List.of(new Param("value", "Value", ParamKind.NUMBER, "1")));
+        value("text", "Text", VALUES, PortType.TEXT, 0, "A fixed piece of text.",
+            List.of(new Param("value", "Value", ParamKind.TEXT, "")));
+        value("bool", "Yes / No", VALUES, PortType.BOOL, 0, "A fixed yes or no.",
+            List.of(new Param("value", "Value", ParamKind.BOOL, "true")));
+    }
+
+    private static void variables() {
+        List<Param> name = List.of(new Param("variable", "Variable", ParamKind.VARIABLE, "counter"));
+        String slot = " Slot 0 is one shared value; wire the computer player's number in for one each.";
+        value("get_number", "Get number", VARIABLES, PortType.NUMBER, 0, "Reads a number variable (starts at 0)." + slot,
+            name, number("slot", "Slot", "0"));
+        value("get_flag", "Get yes/no", VARIABLES, PortType.BOOL, 0, "Reads a yes/no variable (starts as no)." + slot,
+            name, number("slot", "Slot", "0"));
+        value("get_text", "Get text", VARIABLES, PortType.TEXT, 0, "Reads a text variable (starts empty)." + slot,
+            name, number("slot", "Slot", "0"));
+        step("set_number", "Set number", VARIABLES, Kind.ACTION, 0, "Stores a number." + slot, List.of("then"), name,
+            number("slot", "Slot", "0"), number("value", "Value", "0"));
+        step("add_number", "Add to number", VARIABLES, Kind.ACTION, 0, "Adds to a number variable." + slot,
+            List.of("then"), name, number("slot", "Slot", "0"), number("amount", "Amount", "1"));
+        step("set_flag", "Set yes/no", VARIABLES, Kind.ACTION, 0, "Stores yes or no." + slot, List.of("then"), name,
+            number("slot", "Slot", "0"), bool("value", "Value", "true"));
+        step("set_text", "Set text", VARIABLES, Kind.ACTION, 0, "Stores text." + slot, List.of("then"), name,
+            number("slot", "Slot", "0"), text("value", "Value", ""));
+    }
+
+    private static void flowAndActions() {
+        step("branch", "If", FLOW, Kind.FLOW, 0, "Continues along 'true' or 'false'.", List.of("true", "false"),
+            List.of(), bool("if", "Condition", null));
+        step("sequence", "Sequence", FLOW, Kind.FLOW, 0, "Runs 1, then 2, then 3.", List.of("1", "2", "3"), List.of());
+        step("do_once", "Do once", FLOW, Kind.FLOW, 0, "Continues only the first time in each match.",
+            List.of("then"), List.of());
+        step("every_nth", "Every Nth time", FLOW, Kind.FLOW, 0, "Continues on every Nth time. Good for busy events.",
+            List.of("then"), List.of(), number("n", "N", "100"));
+        step("cooldown", "Cooldown", FLOW, Kind.FLOW, 0, "Continues at most once in this many seconds.",
+            List.of("then"), List.of(), number("seconds", "Seconds", "5"));
+        List<Param> message = List.of(new Param("message", "Message", ParamKind.MESSAGE, "something happened"));
+        step("log", "Log a number", ACTIONS, Kind.ACTION, 0, "Writes the message and a number to wml.log.",
+            List.of("then"), message, number("value", "Number", "0"));
+        step("log_text", "Log a text", ACTIONS, Kind.ACTION, 0, "Writes the message and a text to wml.log.",
+            List.of("then"), message, text("text", "Text", ""));
+        step("cancel_mission", "Cancel mission", ACTIONS, Kind.ACTION, STATE,
+            "Cancels the event's mission, safely, after the computer finishes thinking. Only under mission events.",
+            List.of("then"), List.of());
+    }
+
+    private static void conditionsAndMaths() {
+        binary("greater", "A > B", CONDITIONS, PortType.BOOL, "0", "Is A greater than B?");
+        binary("less", "A < B", CONDITIONS, PortType.BOOL, "6", "Is A less than B?");
+        binary("at_least", "A >= B", CONDITIONS, PortType.BOOL, "0", "Is A at least B?");
+        binary("at_most", "A <= B", CONDITIONS, PortType.BOOL, "0", "Is A at most B?");
+        binary("equal", "A = B", CONDITIONS, PortType.BOOL, "0", "Are the numbers the same?");
+        binary("not_equal", "A is not B", CONDITIONS, PortType.BOOL, "0", "Are the numbers different?");
+        value("between", "Between", CONDITIONS, PortType.BOOL, "Is A from Low to High, inclusive?",
+            number("a", "A", "0"), number("low", "Low", "0"), number("high", "High", "10"));
+        value("text_is", "Text is", CONDITIONS, PortType.BOOL, "Is the text exactly this?",
+            text("text", "Text", null), text("value", "Is", "AirStrike"));
+        value("text_contains", "Text contains", CONDITIONS, PortType.BOOL,
+            "Does the text contain this? Attack matches CorridorAttack and ObjectiveAttack.",
+            text("text", "Text", null), text("part", "Contains", "Attack"));
+        value("and", "And", CONDITIONS, PortType.BOOL, "Yes when both are yes.", bool("a", "A", null), bool("b", "B", null));
+        value("or", "Or", CONDITIONS, PortType.BOOL, "Yes when either is yes.", bool("a", "A", null), bool("b", "B", null));
+        value("xor", "Exactly one", CONDITIONS, PortType.BOOL, "Yes when one is yes and the other is not.",
+            bool("a", "A", null), bool("b", "B", null));
+        value("not", "Not", CONDITIONS, PortType.BOOL, "Turns yes into no.", bool("a", "A", null));
+        value("pick", "Pick number", CONDITIONS, PortType.NUMBER, "One number when yes, another when no.",
+            bool("if", "If", null), number("then", "Then", "1"), number("else", "Else", "0"));
+        value("pick_text", "Pick text", CONDITIONS, PortType.TEXT, "One text when yes, another when no.",
+            bool("if", "If", null), text("then", "Then", ""), text("else", "Else", ""));
+        value("pick_flag", "Pick yes/no", CONDITIONS, PortType.BOOL, "One answer when yes, another when no.",
+            bool("if", "If", null), bool("then", "Then", "true"), bool("else", "Else", "false"));
+
+        binary("add", "Add", MATHS, PortType.NUMBER, "1", "A + B");
+        binary("subtract", "Subtract", MATHS, PortType.NUMBER, "1", "A - B");
+        binary("multiply", "Multiply", MATHS, PortType.NUMBER, "2", "A x B");
+        binary("divide", "Divide", MATHS, PortType.NUMBER, "2", "A / B. Dividing by zero gives zero.");
+        binary("remainder", "Remainder", MATHS, PortType.NUMBER, "2", "What is left after dividing A by B.");
+        binary("power", "Power", MATHS, PortType.NUMBER, "2", "A to the power of B.");
+        binary("min", "Smaller of", MATHS, PortType.NUMBER, "1", "The smaller of A and B.");
+        binary("max", "Larger of", MATHS, PortType.NUMBER, "1", "The larger of A and B.");
+        value("negate", "Negate", MATHS, PortType.NUMBER, "-A", number("a", "A", "0"));
+        value("absolute", "Absolute", MATHS, PortType.NUMBER, "A without its sign.", number("a", "A", "0"));
+        value("round", "Round", MATHS, PortType.NUMBER, "A to the nearest whole number.", number("a", "A", "0"));
+        value("round_down", "Round down", MATHS, PortType.NUMBER, "The whole number below A.", number("a", "A", "0"));
+        value("round_up", "Round up", MATHS, PortType.NUMBER, "The whole number above A.", number("a", "A", "0"));
+        value("clamp", "Clamp", MATHS, PortType.NUMBER, "A, kept from Low to High.",
+            number("a", "A", "0"), number("low", "Low", "0"), number("high", "High", "10"));
+    }
+
+    /** One event node per line of events.tsv. Mirrors the output order the runner uses. */
+    private static void events() {
+        InputStream stream = NodeCatalog.class.getResourceAsStream("/wml/events.tsv");
+        if (stream == null) return;     // reported by LoaderInstaller.loaderAvailable()
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("#") || line.isBlank()) continue;
+                String[] f = line.split("\t", -1);
+                String hook = f[0], group = f[1], subject = f[2], result = f[5];
+                List<Port> outputs = new ArrayList<>();
+                int offers = 0;
+                if (subject.equals("mission")) {
+                    offers = MISSION_TYPE | UNITS | STATE | PLAYER;
+                    outputs.add(new Port("mission_type", "Mission type", PortType.TEXT, null));
+                    outputs.add(new Port("units", "Units", PortType.NUMBER, null));
+                    outputs.add(new Port("state", "State", PortType.TEXT, null));
+                    outputs.add(new Port("player", "Player", PortType.NUMBER, null));
+                } else if (subject.equals("brain") || subject.equals("engine")) {
+                    offers = PLAYER;
+                    outputs.add(new Port("player", "Player", PortType.NUMBER, null));
+                    outputs.add(new Port("missions", "Missions", PortType.NUMBER, null));
+                } else if (subject.equals("descriptor")) {
+                    offers = MISSION_TYPE;
+                    outputs.add(new Port("mission_type", "Mission type", PortType.TEXT, null));
+                }
+                if (f[3].equals("1")) outputs.add(new Port("object_type", "Object type", PortType.TEXT, null));
+                if (!f[4].isEmpty())
+                    for (String scalar : f[4].split(",")) {
+                        String name = scalar.substring(0, scalar.indexOf(':'));
+                        outputs.add(new Port(name, capital(name.replace('_', ' ')), PortType.NUMBER, null));
+                    }
+                if (!result.isEmpty())
+                    outputs.add(new Port("result", "Result", result.equals("bool") ? PortType.BOOL : PortType.NUMBER, null));
+                String help = (f[6].equals("1") ? "VERY BUSY: runs thousands of times a second. " : "") + f[7];
+                put(new NodeType("on_" + hook, "On " + hook.replace("_", ": "), EVENTS + group, help, Kind.EVENT,
+                    List.of(), List.copyOf(outputs), List.of("then"), 0, offers, List.of()));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String capital(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+
+    private NodeCatalog() {
+    }
+
+    public static NodeType get(String id) {
+        return TYPES.get(id);
+    }
+
+    public static List<NodeType> all() {
+        return new ArrayList<>(TYPES.values());
+    }
+}
