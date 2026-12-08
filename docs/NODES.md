@@ -46,6 +46,8 @@ your offset (the map is about two million wide). Keep a **Cooldown** before it.
 **Mission health** and **Start another like this** work under mission events, as
 do **Distance to target**, **Enemies near units**, **Enemies at target** and
 **Order units at nearest enemy**. Enemies are only those the computer can see.
+**Own units of a kind**, **Enemies of a kind near** and **Order units of a kind**
+let infantry, armour and helicopters do different things (new, untested).
 Splitting units into groups needs a C++ mod:
 [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 

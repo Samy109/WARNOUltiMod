@@ -25,7 +25,7 @@ Get `WARNO-Mod-Maker.zip` from the [latest release](https://github.com/Samy109/W
 
 Build a behaviour mod by wiring nodes, then press **Play with mods**. [Full guide](docs/NODES.md).
 
-- **161 nodes**: rules that change what the game decides, an event for each of 84 game hooks, flow control, variables, conditions and maths.
+- **164 nodes**: rules that change what the game decides, an event for each of 84 game hooks, flow control, variables, conditions and maths.
 - **Change the computer's tempo**: how many missions it runs, when it plans and launches, which types it may use.
 - **Missions of your own** (experimental): take over an attack, order its units, react to distance, health and enemies the computer can see.
 - **Ready-made examples**, a plain-English description of each graph, and a list of anything left to fix.

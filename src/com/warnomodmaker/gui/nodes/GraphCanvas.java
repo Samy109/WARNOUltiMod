@@ -654,6 +654,8 @@ public final class GraphCanvas extends JComponent {
 
     /** Names worth offering for a text value: mission types, states and effects, as fits. */
     static List<String> choicesFor(NodeGraph.Node node, String key) {
+        if (key.equals("kind")) return NodeCatalog.KINDS;
+        if (node.type.id().equals("order_kind") && key.equals("order")) return NodeCatalog.ORDERS;
         if ((node.type.id().equals("order_units") || node.type.id().equals("order_nearest_enemy"))
             && key.equals("order")) return NodeCatalog.ORDERS;
         if (!node.type.id().equals("text_is") && !node.type.id().equals("text_contains")) return List.of();

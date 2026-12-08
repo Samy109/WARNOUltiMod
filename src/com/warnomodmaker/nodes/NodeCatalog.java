@@ -60,6 +60,9 @@ public final class NodeCatalog {
         "Stop", "Attack", "FastMoveAndAttack", "SmartMoveAndAttack", "ShootOnPosition", "ShootOnPositionSmoke",
         "ShootDefensiveSmoke", "AssaultDistrict", "EnterDistrict", "UnloadAtPosition");
 
+    public static final List<String> KINDS = List.of("Infantry", "Armoured", "Vehicle", "Helicopter", "Plane",
+        "Supply", "Command");
+
     /** A data socket. {@code fallback} is the value a new node has while nothing is wired to the input. */
     public record Port(String name, String label, PortType type, String fallback) {
     }
@@ -197,6 +200,12 @@ public final class NodeCatalog {
         value("enemies_at_target", "Enemies at target", FACTS, PortType.NUMBER, STATE,
             "How many enemy units this computer player can see within the radius of the mission's target.",
             List.of(), number("radius", "Radius", "50000"));
+        value("units_of_kind", "Own units of a kind", FACTS, PortType.NUMBER, STATE,
+            "How many of the mission's units are of this kind.",
+            List.of(new Param("kind", "Kind", ParamKind.TEXT, "Infantry")));
+        value("enemies_of_kind", "Enemies of a kind near", FACTS, PortType.NUMBER, STATE,
+            "How many visible enemy units of this kind are within the radius of the mission's units.",
+            List.of(new Param("kind", "Kind", ParamKind.TEXT, "Armoured")), number("radius", "Radius", "80000"));
         fact("match_seconds", "Seconds into match", PortType.NUMBER, 0,
             "Real seconds since the match began, including time spent paused.");
         value("chance", "Random chance", FACTS, PortType.BOOL, "Yes this percentage of the times it is asked.",
@@ -254,6 +263,12 @@ public final class NodeCatalog {
             "Orders the mission's units to the closest enemy they can see within the radius. Use Take over mission, "
                 + "and put a Cooldown before this. Experimental.", List.of("then"),
             List.of(new Param("order", "Order", ParamKind.TEXT, "MoveAndAttack")), number("radius", "Radius", "100000"));
+        step("order_kind", "Order units of a kind", ACTIONS, Kind.ACTION, STATE,
+            "Orders only the mission's units of one kind, to its target plus the offsets. Use Take over mission, and "
+                + "put a Cooldown before this. Experimental.", List.of("then"),
+            List.of(new Param("kind", "Kind", ParamKind.TEXT, "Infantry"),
+                new Param("order", "Order", ParamKind.TEXT, "MoveAndAttack")),
+            number("offset_x", "Offset X", "0"), number("offset_y", "Offset Y", "0"));
         step("repeat_mission", "Start another like this", ACTIONS, Kind.ACTION, STATE,
             "Starts one more mission like the event's. At most 50 a match. Only under mission events.",
             List.of("then"), List.of());

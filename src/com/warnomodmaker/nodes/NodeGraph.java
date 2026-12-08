@@ -256,6 +256,8 @@ public final class NodeGraph {
                     case "log", "log_text" -> "log \"" + node.values.getOrDefault("message", "") + "\" " + in.get(0);
                     case "cancel_mission" -> "cancel the mission";
                     case "repeat_mission" -> "start another mission like it";
+                    case "order_kind" -> "order its " + node.values.getOrDefault("kind", "?") + " units to "
+                        + node.values.getOrDefault("order", "?") + " (offset " + in.get(0) + ", " + in.get(1) + ")";
                     case "order_nearest_enemy" -> "order its units (" + node.values.getOrDefault("order", "?")
                         + ") at the nearest enemy within " + in.get(0);
                     case "order_units" -> "order its units to " + node.values.getOrDefault("order", "?")
@@ -301,6 +303,8 @@ public final class NodeGraph {
             case "effect_type" -> "the effect type";
             case "mission_health" -> "the mission's health";
             case "mission_distance" -> "the distance to its target";
+            case "units_of_kind" -> "its number of " + from.values.getOrDefault("kind", "?") + " units";
+            case "enemies_of_kind" -> "enemy " + from.values.getOrDefault("kind", "?") + " within " + in.get(0);
             case "enemies_near" -> "enemies within " + in.get(0) + " of its units";
             case "enemies_at_target" -> "enemies within " + in.get(0) + " of its target";
             case "match_seconds" -> "seconds into the match";
