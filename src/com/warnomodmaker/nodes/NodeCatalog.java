@@ -56,6 +56,10 @@ public final class NodeCatalog {
         "IncreaseVision", "MakeUnitVisible", "RaiseTag", "RemoveUnit", "ReplaceArmor", "SetSelectable",
         "ShowLabelIcon", "TransportSlotNumberModification");
 
+    public static final List<String> ORDERS = List.of("MoveAndAttack", "Move", "QuickMove", "SmartMove", "Reverse",
+        "Stop", "Attack", "FastMoveAndAttack", "SmartMoveAndAttack", "ShootOnPosition", "ShootOnPositionSmoke",
+        "ShootDefensiveSmoke", "AssaultDistrict", "EnterDistrict", "UnloadAtPosition");
+
     /** A data socket. {@code fallback} is the value a new node has while nothing is wired to the input. */
     public record Port(String name, String label, PortType type, String fallback) {
     }
@@ -153,6 +157,9 @@ public final class NodeCatalog {
         rule("rule_lane", "Choose lane", GAME_LANE | MISSION_TYPE | PLAYER,
             "Picks the lane for an attack or defence. Only lanes the game has already used are accepted; -1 means "
                 + "none. Only one graph or mod can decide this.", number("value", "Lane", null));
+        rule("rule_take_over", "Take over mission", MISSION_TYPE | UNITS | PLAYER,
+            "While the answer is yes at launch, the game stops ordering that mission's units, so your Order units "
+                + "nodes are in charge. Experimental.", bool("when", "Take over when", null));
         rule("rule_block_phase", "Block phase change", 0,
             "While the answer is yes, the computer's strategy does not move to its next phase.",
             bool("when", "Block when", null));
@@ -179,6 +186,8 @@ public final class NodeCatalog {
         fact("player", "Computer player", PortType.NUMBER, PLAYER, "The number of the computer player.");
         fact("game_lane", "Game's lane", PortType.NUMBER, GAME_LANE, "The lane the game picked, or -1.");
         fact("effect_type", "Effect type", PortType.TEXT, EFFECT_TYPE, "The bonus or penalty, such as IncreaseSpeed.");
+        fact("mission_health", "Mission health", PortType.NUMBER, STATE,
+            "Average health of the mission's units, 1 untouched to 0; -1 if unknown. Only under mission events.");
         fact("match_seconds", "Seconds into match", PortType.NUMBER, 0,
             "Real seconds since the match began, including time spent paused.");
         value("chance", "Random chance", FACTS, PortType.BOOL, "Yes this percentage of the times it is asked.",
@@ -227,6 +236,14 @@ public final class NodeCatalog {
             List.of("then"), message, number("value", "Number", "0"));
         step("log_text", "Log a text", ACTIONS, Kind.ACTION, 0, "Writes the message and a text to wml.log.",
             List.of("then"), message, text("text", "Text", ""));
+        step("order_units", "Order units", ACTIONS, Kind.ACTION, STATE,
+            "Orders the mission's units to its target, moved by the offsets (map units; the map is about two million "
+                + "wide). Use Take over mission, and put a Cooldown before this. Experimental.",
+            List.of("then"), List.of(new Param("order", "Order", ParamKind.TEXT, "MoveAndAttack")),
+            number("offset_x", "Offset X", "0"), number("offset_y", "Offset Y", "0"));
+        step("repeat_mission", "Start another like this", ACTIONS, Kind.ACTION, STATE,
+            "Starts one more mission like the event's. At most 50 a match. Only under mission events.",
+            List.of("then"), List.of());
         step("cancel_mission", "Cancel mission", ACTIONS, Kind.ACTION, STATE,
             "Cancels the event's mission, safely, after the computer finishes thinking. Only under mission events.",
             List.of("then"), List.of());

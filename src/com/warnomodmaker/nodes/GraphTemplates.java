@@ -105,6 +105,29 @@ public final class GraphTemplates {
         return graph;
     }
 
+    static NodeGraph twoSidedAttack() {
+        NodeGraph graph = new NodeGraph();
+        graph.name = "Attack from the side (experimental)";
+        var type = at(graph, "mission_type", 0, 3);
+        var isAttack = at(graph, "text_contains", 1, 3);
+        var take = at(graph, "rule_take_over", 2, 3);
+        wire(graph, type, isAttack, "text");
+        wire(graph, isAttack, take, "when");
+        var event = at(graph, "on_Mission_UpdateRunning", 0, 0);
+        var attack = at(graph, "text_contains", 1, 1.2);
+        var branch = at(graph, "branch", 2, 0);
+        var wait = at(graph, "cooldown", 3, 0);
+        wait.values.put("seconds", "15");
+        var order = at(graph, "order_units", 4, 0);
+        order.values.put("offset_x", "30000");
+        wire(graph, event, "mission_type", attack, "text");
+        run(graph, event, "then", branch);
+        wire(graph, attack, branch, "if");
+        run(graph, branch, "true", wait);
+        run(graph, wait, "then", order);
+        return graph;
+    }
+
     static NodeGraph countTheAttacks() {
         NodeGraph graph = new NodeGraph();
         graph.name = "Count each player's missions";
@@ -156,6 +179,7 @@ public final class GraphTemplates {
         templates.put("Mass before attacking", GraphTemplates::massBeforeAttacking);
         templates.put("No early air strikes", GraphTemplates::noEarlyAirStrikes);
         templates.put("Abandon broken attacks", GraphTemplates::abandonBrokenAttacks);
+        templates.put("Attack from the side (experimental)", GraphTemplates::twoSidedAttack);
         templates.put("Careful routes", GraphTemplates::carefulRoutes);
         templates.put("Tougher units", GraphTemplates::tougherUnits);
         templates.put("Count missions (events and variables, changes nothing)", GraphTemplates::countTheAttacks);

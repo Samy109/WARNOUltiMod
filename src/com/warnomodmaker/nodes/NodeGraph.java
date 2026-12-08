@@ -212,6 +212,7 @@ public final class NodeGraph {
                     case "rule_hold_planning" -> "Delay planning while " + input + ".";
                     case "rule_block_mission" -> "Create no mission when " + input + ".";
                     case "rule_lane" -> "Use lane number " + input + ".";
+                    case "rule_take_over" -> "Take over a mission at launch when " + input + ".";
                     case "rule_block_phase" -> "Block the strategy's next phase while " + input + ".";
                     case "rule_path_cost" -> "Route cost = " + input + ".";
                     case "rule_danger" -> "Danger = " + input + ".";
@@ -254,6 +255,9 @@ public final class NodeGraph {
                 String act = switch (node.type.id()) {
                     case "log", "log_text" -> "log \"" + node.values.getOrDefault("message", "") + "\" " + in.get(0);
                     case "cancel_mission" -> "cancel the mission";
+                    case "repeat_mission" -> "start another mission like it";
+                    case "order_units" -> "order its units to " + node.values.getOrDefault("order", "?")
+                        + " (offset " + in.get(0) + ", " + in.get(1) + ")";
                     case "set_number", "set_flag", "set_text" -> "set " + name + " to " + in.get(1);
                     case "add_number" -> "add " + in.get(1) + " to " + name;
                     default -> node.type.title();
@@ -293,6 +297,7 @@ public final class NodeGraph {
             case "player" -> "the player number";
             case "game_lane" -> "the game's lane";
             case "effect_type" -> "the effect type";
+            case "mission_health" -> "the mission's health";
             case "match_seconds" -> "seconds into the match";
             case "chance" -> "a " + in.get(0) + "% chance comes up";
             case "random_number" -> "a random number from " + in.get(0) + " to " + in.get(1);

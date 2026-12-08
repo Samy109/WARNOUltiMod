@@ -38,6 +38,15 @@ number, yellow is yes/no, orange is text.
 The right-hand panel describes your graph in plain English and lists problems;
 click a problem to jump to its node.
 
+## Missions of your own (experimental)
+
+Load the **Attack from the side** example. **Take over mission** stops the game
+ordering that attack's units; **Order units** then sends them to the target plus
+your offset (the map is about two million wide). Keep a **Cooldown** before it.
+**Mission health** and **Start another like this** work under mission events.
+Splitting units into groups needs a C++ mod:
+[Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
+
 ## Controls
 
 | Action | How |
@@ -60,8 +69,6 @@ one, send its `.wmlgraph` file.
   **Every Nth time** or **Cooldown** straight after them.
 - **Damage** and **Block a unit effect** apply to every unit, including yours.
 - Only one graph can **Choose lane**.
-- The Node Editor cannot create custom missions or order units. That takes a C++ mod: see
-  [Custom missions](https://github.com/Samy109/WarnoModLoader/blob/main/docs/CUSTOM_MISSIONS.md).
 - Variables reset at the start of each match.
 - The Node Editor is new: graphs are checked against the mod runner, but their effect on a
   match has had little play-testing. **Game log** shows what loaded and what
