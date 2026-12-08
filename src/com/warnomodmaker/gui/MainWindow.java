@@ -53,7 +53,7 @@ public class MainWindow extends JFrame implements FileLoader {
     private CrossSystemIntegrityManager integrityManager;
 
     public MainWindow() {
-        setTitle("WARNO Mod Maker v3.5.0");
+        setTitle("WARNO Mod Maker v4.0.0");
 
         // Restore window position and size from preferences with bounds checking
         UserPreferences prefs = UserPreferences.getInstance();
@@ -915,7 +915,7 @@ public class MainWindow extends JFrame implements FileLoader {
         JOptionPane.showMessageDialog(
             this,
             "WARNO Mod Maker\n" +
-            "Version 3.5.0\n\n" +
+            "Version 4.0.0\n\n" +
             "Edit WARNO's NDF files with unit pictures from the game,\n" +
             "combine installed mods into one, and rebuild skirmish maps\n" +
             "in Conquest or Destruction with your own map settings.",
@@ -996,7 +996,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
 
     private void updateTitle() {
-        String title = "WARNO Mod Maker v3.5.0";
+        String title = "WARNO Mod Maker v4.0.0";
 
         FileTabState currentTab = getCurrentTabState();
         if (currentTab != null && currentTab.getFile() != null) {
