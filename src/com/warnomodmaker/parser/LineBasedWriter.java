@@ -763,7 +763,7 @@ public class LineBasedWriter {
      * Replace a value in a specific line while preserving formatting
      */
     private boolean replaceValueInLine(int lineNumber, String propertyPath, String oldValue, String newValue) {
-        String originalLine = lineTracker.getOriginalLine(lineNumber);
+        String originalLine = lineTracker.getCurrentLine(lineNumber);
 
         if (originalLine.isEmpty()) {
             return false;
@@ -1362,9 +1362,11 @@ public class LineBasedWriter {
      */
     private int findUnitDefinitionLine(String unitName) {
         for (int i = 0; i < lineTracker.getLineCount(); i++) {
-            String line = lineTracker.getOriginalLine(i);
-            if (line.trim().startsWith("export " + unitName) ||
-                line.trim().startsWith(unitName + " is ")) {
+            String trimmed = lineTracker.getOriginalLine(i).trim();
+            if (trimmed.startsWith("export " + unitName + " ") ||
+                trimmed.startsWith("export " + unitName + "\t") ||
+                trimmed.equals("export " + unitName) ||
+                trimmed.startsWith(unitName + " is ")) {
                 return i;
             }
         }

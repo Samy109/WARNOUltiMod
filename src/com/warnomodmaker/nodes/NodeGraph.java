@@ -159,6 +159,10 @@ public final class NodeGraph {
                     problems.add(new Problem(node.id, node.type.title() + ": enter a number"));
                 if (param.kind() == ParamKind.VARIABLE && value.isBlank())
                     problems.add(new Problem(node.id, node.type.title() + ": give the variable a name"));
+                if (param.name().equals("kind") && !NodeCatalog.KINDS.contains(value))
+                    problems.add(new Problem(node.id, node.type.title() + ": unknown unit kind '" + value + "'"));
+                if (param.name().equals("order") && !NodeCatalog.ORDERS.contains(value))
+                    problems.add(new Problem(node.id, node.type.title() + ": unknown order '" + value + "'"));
             }
             if (node.type.execIn() && links.stream().noneMatch(l -> l.isExec() && l.to() == node.id))
                 problems.add(new Problem(node.id, node.type.title() + ": nothing runs it; connect an execution arrow"));
@@ -390,7 +394,8 @@ public final class NodeGraph {
     public static NodeGraph read(String source) {
         NodeGraph graph = new NodeGraph();
         boolean header = false;
-        for (String line : source.replace("﻿", "").split("\n")) {
+        List<String[]> pendingLinks = new ArrayList<>();
+        for (String line : source.replace("\uFEFF", "").split("\n")) {
             List<String> words = words(line);
             if (words.isEmpty() || words.get(0).startsWith("#")) continue;
             if (!header) {
@@ -402,9 +407,12 @@ public final class NodeGraph {
             switch (words.get(0)) {
                 case "name" -> graph.name = words.size() > 1 ? words.get(1) : "";
                 case "node" -> {
+                    if (words.size() < 3) throw new IllegalArgumentException("Incomplete node line: " + line.trim());
                     NodeType type = NodeCatalog.get(words.get(2));
                     if (type == null) throw new IllegalArgumentException("Unknown node type " + words.get(2));
                     int id = Integer.parseInt(words.get(1));
+                    if (id <= 0) throw new IllegalArgumentException("Node ids start at 1: " + line.trim());
+                    if (graph.nodes.containsKey(id)) throw new IllegalArgumentException("Node id used twice: " + id);
                     Node node = new Node(id, type, 0, 0);
                     for (String word : words.subList(3, words.size())) {
                         int equals = word.indexOf('=');
@@ -417,14 +425,17 @@ public final class NodeGraph {
                     graph.nodes.put(id, node);
                 }
                 case "link" -> {
-                    if (!graph.connect(Integer.parseInt(words.get(1)), words.get(2), Integer.parseInt(words.get(3)),
-                            words.get(4)))
-                        throw new IllegalArgumentException("The file has a wire that is not allowed: " + line.trim());
+                    if (words.size() != 5) throw new IllegalArgumentException("Incomplete link line: " + line.trim());
+                    pendingLinks.add(new String[]{words.get(1), words.get(2), words.get(3), words.get(4), line.trim()});
                 }
                 default -> throw new IllegalArgumentException("Unreadable line: " + line.trim());
             }
         }
         if (!header) throw new IllegalArgumentException("The file is empty");
+        for (String[] link : pendingLinks) {
+            if (!graph.connect(Integer.parseInt(link[0]), link[1], Integer.parseInt(link[2]), link[3]))
+                throw new IllegalArgumentException("The file has a wire that is not allowed: " + link[4]);
+        }
         return graph;
     }
 }

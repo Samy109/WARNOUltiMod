@@ -350,7 +350,10 @@ public final class NodeCatalog {
                 if (!f[4].isEmpty())
                     for (String scalar : f[4].split(",")) {
                         String name = scalar.substring(0, scalar.indexOf(':'));
-                        outputs.add(new Port(name, capital(name.replace('_', ' ')), PortType.NUMBER, null));
+                        boolean dup = outputs.stream().anyMatch(p -> p.name().equals(name));
+                        String portName = dup ? "arg_" + name : name;
+                        String label = dup ? capital(name.replace('_', ' ')) + " (arg)" : capital(name.replace('_', ' '));
+                        outputs.add(new Port(portName, label, PortType.NUMBER, null));
                     }
                 if (!result.isEmpty())
                     outputs.add(new Port("result", "Result", result.equals("bool") ? PortType.BOOL : PortType.NUMBER, null));

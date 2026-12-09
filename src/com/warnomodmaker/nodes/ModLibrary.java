@@ -67,19 +67,28 @@ public final class ModLibrary {
             if (Files.isRegularFile(settings)) files.add(settings);
         }
         Path temporary = zip.resolveSibling(zip.getFileName() + ".tmp");
-        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(temporary))) {
-            for (Path file : files) {
-                out.putNextEntry(new ZipEntry(file.getFileName().toString()));
-                Files.copy(file, out);
+        try {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(temporary))) {
+                for (Path file : files) {
+                    String entryName = file.getFileName().toString();
+                    if (!seen.add(entryName.toLowerCase(Locale.ROOT))) continue;
+                    out.putNextEntry(new ZipEntry(entryName));
+                    Files.copy(file, out);
+                }
+                if (seen.add("how to install.txt")) {
+                    out.putNextEntry(new ZipEntry("HOW TO INSTALL.txt"));
+                    out.write(("In WARNO UltiMod: Node Editor > Share mods > Import a shared mod, pick this zip,\r\n"
+                        + "then Play with mods. Single player only.\r\n"
+                        + "https://github.com/Samy109/WARNOUltiMod/releases/latest\r\n"
+                        + (dlls.isEmpty() ? "" : "This contains code: only install it if you trust the sender.\r\n"))
+                        .getBytes(StandardCharsets.UTF_8));
+                }
             }
-            out.putNextEntry(new ZipEntry("HOW TO INSTALL.txt"));
-            out.write(("In WARNO UltiMod: Node Editor > Share mods > Import a shared mod, pick this zip,\r\n"
-                + "then Play with mods. Single player only.\r\n"
-                + "https://github.com/Samy109/WARNOUltiMod/releases/latest\r\n"
-                + (dlls.isEmpty() ? "" : "This contains code: only install it if you trust the sender.\r\n"))
-                .getBytes(StandardCharsets.UTF_8));
+            Files.move(temporary, zip, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
         }
-        Files.move(temporary, zip, StandardCopyOption.REPLACE_EXISTING);
     }
 
     /** True if the file, or something in the zip, would run as code in the game. */
@@ -112,7 +121,10 @@ public final class ModLibrary {
                 String simple = path.substring(path.lastIndexOf('/') + 1);
                 if (!simple.matches("(?i).+\\.(dll|ini|wmlgraph)")) continue;
                 try (InputStream in = zip.getInputStream(entry)) {
-                    take(simple, in.readNBytes((int) MAX_BYTES), graphs, result);
+                    byte[] data = in.readNBytes((int) MAX_BYTES + 1);
+                    if (data.length > MAX_BYTES)
+                        throw new IOException(simple + " is too large to be a mod.");
+                    take(simple, data, graphs, result);
                 }
             }
         }
@@ -133,8 +145,12 @@ public final class ModLibrary {
             Files.createDirectories(folder);
             Path target = folder.resolve(file);
             Path temporary = folder.resolve(file + ".tmp");
-            Files.write(temporary, bytes);
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.write(temporary, bytes);
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
             if (lower.endsWith(".dll")) result.codeMods().add(nameOf(target));
         }
     }

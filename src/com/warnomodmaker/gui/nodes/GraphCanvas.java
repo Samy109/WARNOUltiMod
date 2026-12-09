@@ -621,11 +621,16 @@ public final class GraphCanvas extends JComponent {
         List<String> choices = choicesFor(node, key);
         if (!choices.isEmpty()) {
             JComboBox<String> combo = new JComboBox<>(choices.toArray(new String[0]));
-            combo.setEditable(true);
+            boolean strict = key.equals("kind") || key.equals("order");
+            combo.setEditable(!strict);
             combo.setSelectedItem(node.values.getOrDefault(key, ""));
             editor = combo;
-            read = () -> String.valueOf(combo.getEditor().getItem()).trim();
-            combo.getEditor().addActionListener(e -> popup.setVisible(false));
+            read = () -> {
+                Object val = strict ? combo.getSelectedItem() : combo.getEditor().getItem();
+                return val == null ? "" : String.valueOf(val).trim();
+            };
+            if (!strict) combo.getEditor().addActionListener(e -> popup.setVisible(false));
+            else combo.addActionListener(e -> popup.setVisible(false));
         } else {
             JTextField field = new JTextField(node.values.getOrDefault(key, ""), 18);
             field.selectAll();
@@ -634,6 +639,7 @@ public final class GraphCanvas extends JComponent {
             field.addActionListener(e -> popup.setVisible(false));
         }
         popup.add(editor);
+        boolean[] cancelled = {false};
         popup.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
             @Override
             public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
@@ -641,11 +647,12 @@ public final class GraphCanvas extends JComponent {
 
             @Override
             public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
-                setValue(node, key, read.get());
+                if (!cancelled[0]) setValue(node, key, read.get());
             }
 
             @Override
             public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+                cancelled[0] = true;
             }
         });
         popup.show(this, (int) (box.getX() * zoom + panX), (int) (box.getY() * zoom + panY));
@@ -686,11 +693,13 @@ public final class GraphCanvas extends JComponent {
             NodeType type = list.getSelectedValue();
             menu.setVisible(false);
             if (type == null) return;
-            NodeGraph.Node node = addAt(type.id(), world);
-            if (after != null) {
-                after.accept(node);
-                changed();
-            }
+            remember();
+            NodeGraph.Node node = graph.add(type.id(), world.getX(), world.getY());
+            selection.clear();
+            selection.add(node.id);
+            if (after != null) after.accept(node);
+            changed();
+            onSelect.run();
             requestFocusInWindow();
         };
         search.getDocument().addDocumentListener(new OnChange(filter));
@@ -931,8 +940,13 @@ public final class GraphCanvas extends JComponent {
                     && t.outputs().get(0).type() == type.input(start.name()).type();
             };
             showMenu(screen, fits, added -> {
-                for (Pin candidate : pins(added))
-                    if (candidate.isOutput() != start.isOutput() && join(start, candidate)) return;
+                for (Pin candidate : pins(added)) {
+                    if (candidate.isOutput() != start.isOutput() && reason(start, candidate) == null) {
+                        Pin from = start.isOutput() ? start : candidate, to = start.isOutput() ? candidate : start;
+                        graph.connect(from.node(), from.name(), to.node(), to.name());
+                        return;
+                    }
+                }
             });
         }
 

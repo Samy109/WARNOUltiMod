@@ -342,9 +342,10 @@ public class MainWindow extends JFrame implements FileLoader {
                         );
 
                         if (result == JOptionPane.YES_OPTION) {
-                            // Save the file first, then reload fresh
-                            saveTabToFile(tabState, tabState.getFile());
-                            reloadTabFromDisk(i, file);
+                            // Save the file first, then reload fresh only if save succeeded
+                            if (saveTabToFile(tabState, tabState.getFile())) {
+                                reloadTabFromDisk(i, file);
+                            }
                         } else if (result == JOptionPane.NO_OPTION) {
                             // Don't save, just reload fresh
                             reloadTabFromDisk(i, file);
@@ -979,7 +980,9 @@ public class MainWindow extends JFrame implements FileLoader {
             if (result == JOptionPane.YES_OPTION) {
                 for (FileTabState tabState : modifiedTabs) {
                     if (tabState.getFile() != null) {
-                        saveTabToFile(tabState, tabState.getFile());
+                        if (!saveTabToFile(tabState, tabState.getFile())) {
+                            return;
+                        }
                     } else {
                         // Would need to prompt for save location for each untitled tab
                         // For now, skip untitled tabs
@@ -1454,9 +1457,11 @@ public class MainWindow extends JFrame implements FileLoader {
             List<NDFValue.ObjectValue> ndfObjects;
             NDFParser parser;
 
-            try (Reader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
+            String fileContent = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            try (Reader reader = new StringReader(fileContent)) {
                 parser = new NDFParser(reader);
                 parser.setFileType(fileType);
+                parser.setOriginalSourceContent(fileContent);
                 ndfObjects = parser.parse();
             }
 
@@ -1491,7 +1496,7 @@ public class MainWindow extends JFrame implements FileLoader {
         }
     }
 
-    private void saveTabToFile(FileTabState tabState, File file) {
+    private boolean saveTabToFile(FileTabState tabState, File file) {
         // Create progress dialog
         JDialog progressDialog = new JDialog(this, "Saving File", true);
         JProgressBar progressBar = new JProgressBar();
@@ -1503,6 +1508,7 @@ public class MainWindow extends JFrame implements FileLoader {
         progressDialog.setSize(300, 100);
         progressDialog.setLocationRelativeTo(this);
 
+        boolean[] succeeded = {false};
         SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             private Exception error;
 
@@ -1528,6 +1534,9 @@ public class MainWindow extends JFrame implements FileLoader {
                     );
                     error.printStackTrace();
                 } else {
+                    succeeded[0] = true;
+                    updateTabTitle(tabState);
+                    updateTitle();
                     refreshCurrentTabWithProgress();
                     JOptionPane.showMessageDialog(
                         MainWindow.this,
@@ -1541,6 +1550,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
         worker.execute();
         progressDialog.setVisible(true);
+        return succeeded[0];
     }
 
     private void saveTabToFileInternal(FileTabState tabState, File file) throws Exception {
@@ -1579,18 +1589,27 @@ public class MainWindow extends JFrame implements FileLoader {
             Files.move(originalPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
         }
 
-        // 3) Move temp into place atomically if possible
+        // 3) Move temp into place atomically if possible; restore backup if move fails
         try {
-            Files.move(tempPath, originalPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (Exception atomicEx) {
-            // Fallback to regular move within same directory; backup already taken
-            Files.move(tempPath, originalPath, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(tempPath, originalPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (Exception atomicEx) {
+                // Fallback to regular move within same directory; backup already taken
+                Files.move(tempPath, originalPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception moveEx) {
+            if (hadOriginal && Files.exists(backupPath) && !Files.exists(originalPath)) {
+                try {
+                    Files.move(backupPath, originalPath, StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception restoreEx) {
+                    moveEx.addSuppressed(restoreEx);
+                }
+            }
+            throw moveEx;
         }
 
-        // 4) Success: clear modified flag and remove backup
+        // 4) Success: clear modified flag and remove backup (UI titles updated on EDT in done())
         tabState.setModified(false);
-        updateTabTitle(tabState);
-        updateTitle();
 
         if (Files.exists(backupPath)) {
             try { Files.delete(backupPath); } catch (Exception ignore) { /* keep .bak if locked */ }
@@ -1798,7 +1817,9 @@ public class MainWindow extends JFrame implements FileLoader {
 
             if (result == JOptionPane.YES_OPTION) {
                 if (tabState.getFile() != null) {
-                    saveTabToFile(tabState, tabState.getFile());
+                    if (!saveTabToFile(tabState, tabState.getFile())) {
+                        return;
+                    }
                 } else {
                     // Would need to implement save as for untitled tabs
                     return;
@@ -1865,9 +1886,11 @@ public class MainWindow extends JFrame implements FileLoader {
 
                     // Determine file type
                     fileType = NDFValue.NDFFileType.fromFilename(file.getName());
-                    try (Reader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
+                    String fileContent = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                    try (Reader reader = new StringReader(fileContent)) {
                         parser = new NDFParser(reader);
                         parser.setFileType(fileType);
+                        parser.setOriginalSourceContent(fileContent);
                         ndfObjects = parser.parse();
                     }
                 } catch (Exception e) {
@@ -1954,7 +1977,9 @@ public class MainWindow extends JFrame implements FileLoader {
             if (result == JOptionPane.YES_OPTION) {
                 for (FileTabState tabState : modifiedTabs) {
                     if (tabState.getFile() != null) {
-                        saveTabToFile(tabState, tabState.getFile());
+                        if (!saveTabToFile(tabState, tabState.getFile())) {
+                            return;
+                        }
                     }
                 }
             } else if (result == JOptionPane.CANCEL_OPTION) {
@@ -2113,7 +2138,9 @@ public class MainWindow extends JFrame implements FileLoader {
             if (result == JOptionPane.YES_OPTION) {
                 for (FileTabState tabState : modifiedTabs) {
                     if (tabState.getFile() != null) {
-                        saveTabToFile(tabState, tabState.getFile());
+                        if (!saveTabToFile(tabState, tabState.getFile())) {
+                            return;
+                        }
                     }
                 }
             } else if (result == JOptionPane.CANCEL_OPTION) {

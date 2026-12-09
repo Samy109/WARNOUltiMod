@@ -581,17 +581,31 @@ public final class MergePlanner {
      * mod whose copy of the file is used; a delta-merged database gets the .dbg written with it, matching its objects,
      * and the .tag of the highest-priority mod that changed it.
      */
+    static boolean winnerContains(String winner, String name) {
+        if (winner == null || name == null || name.isEmpty()) return false;
+        if (winner.equals(name)) return true;
+        String sep = " + ";
+        int idx = 0;
+        while ((idx = winner.indexOf(name, idx)) >= 0) {
+            boolean startOk = idx == 0 || (idx >= sep.length() && winner.startsWith(sep, idx - sep.length()));
+            int end = idx + name.length();
+            boolean endOk = end == winner.length() || winner.startsWith(sep, end);
+            if (startOk && endOk) return true;
+            idx++;
+        }
+        return false;
+    }
+
     private static List<MergeDecision> companions(MergeDecision decision, List<CompiledInput> contributors, List<TreeMap<String, Path>> files,
                                                   List<TreeMap<String, Path>> tags, List<TreeMap<String, Path>> debugInfo, Path mergeDirectory) {
         List<MergeDecision> result = new ArrayList<>();
         boolean merged = decision.kind == DecisionKind.MERGED;
         if (!merged && decision.sourcePath == null) return result;
-        List<String> winners = Arrays.asList(decision.winner.split(" \\+ "));
         int source = -1;
         for (int i = 0; i < contributors.size(); i++) {
             Path file = files.get(i).get(decision.relativePath);
             if (file == null) continue;
-            if (merged ? winners.contains(contributors.get(i).name) : FileOps.samePath(file, decision.sourcePath)) {
+            if (merged ? winnerContains(decision.winner, contributors.get(i).name) : FileOps.samePath(file, decision.sourcePath)) {
                 source = i;
                 break;
             }
@@ -611,7 +625,7 @@ public final class MergePlanner {
             int chosen = source;
             order.sort((a, b) -> {
                 int byUsed = Boolean.compare(b == chosen, a == chosen);
-                return byUsed != 0 ? byUsed : Boolean.compare(winners.contains(contributors.get(b).name), winners.contains(contributors.get(a).name));
+                return byUsed != 0 ? byUsed : Boolean.compare(winnerContains(decision.winner, contributors.get(b).name), winnerContains(decision.winner, contributors.get(a).name));
             });
             for (int i : order) if (tags.get(i).containsKey(tagPath)) { tagSource = i; break; }
         }

@@ -483,10 +483,11 @@ public final class CombineService {
             }
             // WARNO's fingerprint identifies the database revision rather than its content, so a merged database takes
             // the entry of an input that ships it, preferring the decision's winner.
-            List<String> winners = Arrays.asList(decision.winner.split(" \\+ "));
             List<MergePlanner.CompiledInput> providers = new ArrayList<>();
             for (MergePlanner.CompiledInput i : inputs) if (Files.isRegularFile(i.root.resolve(decision.relativePath))) providers.add(i);
-            providers.sort((a, b) -> Boolean.compare(winners.contains(b.name), winners.contains(a.name)));
+            providers.sort((a, b) -> Boolean.compare(
+                MergePlanner.winnerContains(decision.winner, b.name),
+                MergePlanner.winnerContains(decision.winner, a.name)));
             String fingerprint = null;
             for (MergePlanner.CompiledInput p : providers) {
                 String value = p.configKeys.get(key);

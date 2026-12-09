@@ -179,7 +179,8 @@ public final class NodesPanel extends JPanel {
             @Override
             public void mousePressed(MouseEvent e) {
                 int index = graphList.locationToIndex(e.getPoint());
-                if (index >= 0 && e.getX() < 28) toggle(graphModel.get(index));
+                Rectangle cell = index >= 0 ? graphList.getCellBounds(index, index) : null;
+                if (cell != null && cell.contains(e.getPoint()) && e.getX() < 28) toggle(graphModel.get(index));
             }
         });
         JScrollPane graphs = new JScrollPane(graphList);
@@ -636,7 +637,7 @@ public final class NodesPanel extends JPanel {
                 "Import a code mod", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION)
                 return;
             ModLibrary.Imported got = library.importFile(file, store);
-            refreshList(null);
+            refreshList(current);
             if (got.isEmpty()) error("There was no mod in that file.");
             else JOptionPane.showMessageDialog(this,
                 (got.codeMods().isEmpty() ? "" : "Code mods: " + String.join(", ", got.codeMods()) + "\n")
@@ -694,6 +695,10 @@ public final class NodesPanel extends JPanel {
     }
 
     private void openLog() {
+        if (warnoBox.getText().isEmpty()) {
+            error("Choose the WARNO folder first.");
+            return;
+        }
         Path log = Path.of(warnoBox.getText(), "wml", "wml.log");
         if (!Files.isRegularFile(log)) {
             error("There is no log yet. Play with mods once first.");

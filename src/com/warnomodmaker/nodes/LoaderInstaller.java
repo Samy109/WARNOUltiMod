@@ -70,8 +70,15 @@ public final class LoaderInstaller {
             Files.delete(record);
             return false;
         }
-        boolean ownerElsewhere = !lines.get(1).equals(Long.toString(ProcessHandle.current().pid()))
-            && ProcessHandle.of(Long.parseLong(lines.get(1))).map(ProcessHandle::isAlive).orElse(false);
+        long ownerPid;
+        try {
+            ownerPid = Long.parseLong(lines.get(1).trim());
+        } catch (NumberFormatException e) {
+            Files.delete(record);
+            return false;
+        }
+        boolean ownerElsewhere = ownerPid != ProcessHandle.current().pid()
+            && ProcessHandle.of(ownerPid).map(ProcessHandle::isAlive).orElse(false);
         if (ownerElsewhere || gameRunning.getAsBoolean()) return false;
         Path warno = Path.of(lines.get(0));
         // Installed by hand since that session (install.ps1 removes the session marker): leave it.
@@ -87,7 +94,7 @@ public final class LoaderInstaller {
 
     public static boolean isGameRunning() {
         return ProcessHandle.allProcesses().anyMatch(process -> process.info().command()
-            .map(command -> command.toLowerCase().endsWith("\\warno.exe")).orElse(false));
+            .map(command -> command.toLowerCase(java.util.Locale.ROOT).endsWith("\\warno.exe")).orElse(false));
     }
 
     public static boolean loaderAvailable() {
@@ -140,8 +147,8 @@ public final class LoaderInstaller {
         for (Path dll : library.codeMods()) {
             Files.copy(dll, wml.resolve("mods").resolve(dll.getFileName()), StandardCopyOption.REPLACE_EXISTING);
             String section = ModLibrary.settingsSection(dll);
-            String header = "\n[" + ModLibrary.nameOf(dll).toLowerCase() + "]";
-            if (!section.isEmpty() && !("\n" + settings.toLowerCase()).contains(header))
+            String header = "\n[" + ModLibrary.nameOf(dll).toLowerCase(java.util.Locale.ROOT) + "]";
+            if (!section.isEmpty() && !("\n" + settings.toLowerCase(java.util.Locale.ROOT)).contains(header))
                 settings += "\r\n" + section;
         }
         Files.writeString(ini, settings, StandardCharsets.ISO_8859_1);

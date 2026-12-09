@@ -235,7 +235,7 @@ public class ProfileLoadDialog extends JDialog {
 
                 // Enable auto-fix if there are fixable issues
                 boolean hasFixableIssues = validationResults.stream()
-                    .anyMatch(r -> !r.isValid && r.suggestedFix != null && !r.suggestedFix.isEmpty());
+                    .anyMatch(r -> !r.isValid && r.suggestedFix != null && r.suggestedFix.startsWith("Try: "));
                 fixPathsButton.setEnabled(hasFixableIssues);
             }
         };
@@ -422,7 +422,7 @@ public class ProfileLoadDialog extends JDialog {
 
     private void autoFixPaths(ActionEvent e) {
         List<ValidationResult> fixableResults = validationResults.stream()
-            .filter(r -> !r.isValid && r.suggestedFix != null && !r.suggestedFix.isEmpty())
+            .filter(r -> !r.isValid && r.suggestedFix != null && r.suggestedFix.startsWith("Try: "))
             .collect(Collectors.toList());
 
         if (fixableResults.isEmpty()) {
@@ -470,6 +470,14 @@ public class ProfileLoadDialog extends JDialog {
             } catch (Exception ex) {
                 failedFixes.add(result.modification.getUnitName() + ": " + ex.getMessage());
             }
+        }
+
+        // Persist updated modifications back to the profile before re-validating
+        if (fixedCount > 0) {
+            List<ModificationRecord> updated = validationResults.stream()
+                .map(r -> r.modification)
+                .collect(Collectors.toList());
+            profile.setModifications(updated);
         }
 
         // Re-validate after fixes
@@ -617,6 +625,15 @@ public class ProfileLoadDialog extends JDialog {
                 return NDFValue.createResourceRef(valueStr);
             case "GUID":
                 return NDFValue.createGUID(valueStr);
+            case "ENUM":
+                return NDFValue.createEnum(valueStr);
+            case "RAW_EXPRESSION":
+            case "ARRAY":
+            case "TUPLE":
+            case "MAP":
+            case "OBJECT":
+            case "NULL":
+                return NDFValue.createRawExpression(valueStr);
             default:
                 // For unknown types, try to parse as string with quote type detection
                 if (valueStr.startsWith("DQ:") || valueStr.startsWith("SQ:")) {

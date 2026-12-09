@@ -294,12 +294,19 @@ public class ModProfile {
         if (m.find()) {
             int start = m.end() - 1; // Include the opening brace
             int braceCount = 1;
+            boolean inString = false;
             int i = start + 1;
 
             while (i < content.length() && braceCount > 0) {
                 char c = content.charAt(i);
-                if (c == '{') braceCount++;
-                else if (c == '}') braceCount--;
+                if (inString) {
+                    if (c == '\\' && i + 1 < content.length()) i++;
+                    else if (c == '"') inString = false;
+                } else {
+                    if (c == '"') inString = true;
+                    else if (c == '{') braceCount++;
+                    else if (c == '}') braceCount--;
+                }
                 i++;
             }
 
@@ -321,13 +328,38 @@ public class ModProfile {
                   .replace("\t", "\\t");
     }
 
+    private static String unescapeJson(String str) {
+        if (str == null || str.indexOf('\\') < 0) return str == null ? "" : str;
+        StringBuilder out = new StringBuilder(str.length());
+        for (int i = 0; i < str.length(); i++) {
+            char c = str.charAt(i);
+            if (c == '\\' && i + 1 < str.length()) {
+                char next = str.charAt(++i);
+                switch (next) {
+                    case '"' -> out.append('"');
+                    case '\\' -> out.append('\\');
+                    case '/' -> out.append('/');
+                    case 'n' -> out.append('\n');
+                    case 'r' -> out.append('\r');
+                    case 't' -> out.append('\t');
+                    case 'b' -> out.append('\b');
+                    case 'f' -> out.append('\f');
+                    default -> out.append(next);
+                }
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     
     private static String extractJsonValue(String content, String key) {
-        String pattern = "\"" + key + "\"\\s*:\\s*\"([^\"]*?)\"";
+        String pattern = "\"" + key + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"";
         java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
         java.util.regex.Matcher m = p.matcher(content);
         if (m.find()) {
-            return m.group(1);
+            return unescapeJson(m.group(1));
         }
         return "";
     }
@@ -335,12 +367,12 @@ public class ModProfile {
     
     private static List<ModificationRecord> parseModifications(String content) {
         List<ModificationRecord> modifications = new ArrayList<>();
-        int modificationsStart = content.indexOf("\"modifications\": [");
-        if (modificationsStart == -1) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"modifications\"\\s*:\\s*\\[").matcher(content);
+        if (!m.find()) {
             return modifications;
         }
 
-        int arrayStart = content.indexOf("[", modificationsStart);
+        int arrayStart = m.end() - 1;
         int arrayEnd = findMatchingBracket(content, arrayStart);
 
         if (arrayStart == -1 || arrayEnd == -1) {
@@ -349,19 +381,32 @@ public class ModProfile {
 
         String modificationsArray = content.substring(arrayStart + 1, arrayEnd);
 
-        // Split by objects (simple approach)
-        String[] objects = modificationsArray.split("\\},\\s*\\{");
+        // Extract top-level JSON objects while respecting string literals
+        List<String> objects = new ArrayList<>();
+        int depth = 0;
+        int objStart = -1;
+        boolean inString = false;
+        for (int i = 0; i < modificationsArray.length(); i++) {
+            char c = modificationsArray.charAt(i);
+            if (inString) {
+                if (c == '\\' && i + 1 < modificationsArray.length()) i++;
+                else if (c == '"') inString = false;
+            } else {
+                if (c == '"') inString = true;
+                else if (c == '{') {
+                    if (depth == 0) objStart = i;
+                    depth++;
+                } else if (c == '}') {
+                    depth--;
+                    if (depth == 0 && objStart >= 0) {
+                        objects.add(modificationsArray.substring(objStart + 1, i));
+                        objStart = -1;
+                    }
+                }
+            }
+        }
 
         for (String obj : objects) {
-            // Clean up the object string
-            obj = obj.trim();
-            if (obj.startsWith("{")) {
-                obj = obj.substring(1);
-            }
-            if (obj.endsWith("}")) {
-                obj = obj.substring(0, obj.length() - 1);
-            }
-
             if (obj.trim().isEmpty()) {
                 continue;
             }
@@ -407,19 +452,26 @@ public class ModProfile {
 
     
     private static int findMatchingBracket(String content, int openIndex) {
-        if (openIndex >= content.length() || content.charAt(openIndex) != '[') {
+        if (openIndex < 0 || openIndex >= content.length() || content.charAt(openIndex) != '[') {
             return -1;
         }
 
         int count = 1;
+        boolean inString = false;
         for (int i = openIndex + 1; i < content.length(); i++) {
             char c = content.charAt(i);
-            if (c == '[') {
-                count++;
-            } else if (c == ']') {
-                count--;
-                if (count == 0) {
-                    return i;
+            if (inString) {
+                if (c == '\\' && i + 1 < content.length()) i++;
+                else if (c == '"') inString = false;
+            } else {
+                if (c == '"') inString = true;
+                else if (c == '[') {
+                    count++;
+                } else if (c == ']') {
+                    count--;
+                    if (count == 0) {
+                        return i;
+                    }
                 }
             }
         }
@@ -428,11 +480,11 @@ public class ModProfile {
 
     
     private static String extractValueFromObject(String objectStr, String key) {
-        String pattern = "\"" + key + "\"\\s*:\\s*\"([^\"]*?)\"";
+        String pattern = "\"" + key + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"";
         java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
         java.util.regex.Matcher m = p.matcher(objectStr);
         if (m.find()) {
-            return m.group(1);
+            return unescapeJson(m.group(1));
         }
         return "";
     }

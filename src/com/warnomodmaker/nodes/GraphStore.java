@@ -46,8 +46,12 @@ public final class GraphStore {
     public void save(Path file, NodeGraph graph) throws IOException {
         Files.createDirectories(folder);
         Path temporary = folder.resolve(file.getFileName() + ".tmp");
-        Files.writeString(temporary, graph.write(), StandardCharsets.UTF_8);
-        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            Files.writeString(temporary, graph.write(), StandardCharsets.UTF_8);
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     /** A new, unused file for a graph of this name. */

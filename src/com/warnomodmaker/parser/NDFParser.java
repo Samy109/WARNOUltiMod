@@ -330,7 +330,8 @@ public class NDFParser {
 
 
     private void parseObjectProperties(ObjectValue object) throws NDFParseException {
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             String propertyPrefix = currentToken.getLeadingWhitespace();
 
             String propertyName;
@@ -626,7 +627,8 @@ public class NDFParser {
     private TupleValue parseTuple() throws NDFParseException {
         expect(NDFToken.TokenType.OPEN_PAREN);
         TupleValue tuple = NDFValue.createTuple();
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             NDFValue element = parseValue();
             boolean hasComma = currentToken.getType() == NDFToken.TokenType.COMMA;
             if (hasComma) {
@@ -655,7 +657,8 @@ public class NDFParser {
         array.setOriginallyMultiLine(isMultiLine);
 
         int elementIndex = 0;
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             // CAPTURE WHITESPACE/INDENTATION BEFORE ELEMENT
             String elementPrefix = currentToken.getLeadingWhitespace();
             array.setOriginalElementPrefix(elementIndex, elementPrefix);
@@ -698,7 +701,8 @@ public class NDFParser {
         expect(NDFToken.TokenType.MAP);
         expect(NDFToken.TokenType.OPEN_BRACKET);
         MapValue map = NDFValue.createMap();
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             expect(NDFToken.TokenType.OPEN_PAREN);
             NDFValue key = parseValue();
             expect(NDFToken.TokenType.COMMA);
@@ -910,7 +914,8 @@ public class NDFParser {
      * Parse object properties in UniteDescriptor.ndf with ENHANCED MEMORY MODEL formatting capture
      */
     private void parseUniteDescriptorObjectProperties(ObjectValue object) throws NDFParseException {
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_PAREN &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             if (currentToken.getType() == NDFToken.TokenType.COMMENT) {
                 advance();
                 continue;
@@ -1024,7 +1029,8 @@ public class NDFParser {
         array.setOriginallyMultiLine(isMultiLine);
 
         int elementIndex = 0;
-        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET) {
+        while (currentToken.getType() != NDFToken.TokenType.CLOSE_BRACKET &&
+               currentToken.getType() != NDFToken.TokenType.EOF) {
             // Skip whitespace and comments
             if (currentToken.getType() == NDFToken.TokenType.UNKNOWN && isWhitespaceToken(currentToken)) {
                 advance();
