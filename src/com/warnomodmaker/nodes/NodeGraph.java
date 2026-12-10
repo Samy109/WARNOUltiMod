@@ -222,7 +222,7 @@ public final class NodeGraph {
                         + " missions for " + input + " minutes (0 = ever).";
                     case "simple_damage" -> "Every hit does " + input + "% damage.";
                     case "simple_caution" -> "Routes are weighed at " + input + "% caution.";
-                    case "simple_command" -> "Your nodes give attacks their orders.";
+                    case "simple_command" -> "The game gives attack units no orders of its own.";
                     case "rule_take_over" -> "Take over a mission at launch when " + input + ".";
                     case "rule_block_phase" -> "Block the strategy's next phase while " + input + ".";
                     case "rule_path_cost" -> "Route cost = " + input + ".";
@@ -238,13 +238,6 @@ public final class NodeGraph {
                 if (!does.isEmpty()) sentences.add(node.type.title() + " → " + does + ".");
             }
         }
-        // Without this the game keeps giving its own orders, which undoes the graph's.
-        boolean orders = nodes.values().stream().anyMatch(n -> n.type.id().startsWith("order_")
-            || n.type.id().equals("do_flank") || n.type.id().startsWith("do_") && n.type.help().contains("overrides"));
-        boolean command = nodes.values().stream().anyMatch(n -> n.type.id().equals("simple_command")
-            || n.type.id().equals("rule_take_over"));
-        if (orders && !command)
-            sentences.add("Add \"Let me give attacks orders\", or the game will override these orders.");
         return sentences;
     }
 

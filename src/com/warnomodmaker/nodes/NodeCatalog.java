@@ -84,8 +84,6 @@ public final class NodeCatalog {
         return type.category().matches("[1-4]\\..*");
     }
 
-    private static final String ORDER_NOTE = " Add \"Let me give attacks orders\", or the game overrides it.";
-
     private static void check(String id, String category, String title, String phrase, String value) {
         PHRASES.put(id, phrase);
         step(id, title, category, Kind.FLOW, STATE, "True when " + phrase.replace("#", "the number you set") + ".",
@@ -94,7 +92,7 @@ public final class NodeCatalog {
 
     private static void order(String id, String category, String title, String help) {
         PHRASES.put(id, title.toLowerCase(Locale.ROOT));
-        step(id, title, category, Kind.ACTION, STATE, help + ORDER_NOTE, List.of("then"), List.of());
+        step(id, title, category, Kind.ACTION, STATE, help, List.of("then"), List.of());
     }
 
     private static void preset(String id, String title, String phrase, String label, String value) {
@@ -261,7 +259,7 @@ public final class NodeCatalog {
         step("if_mission", "IF the mission is", IF, Kind.FLOW, MISSION_TYPE, "Goes on along true for that kind of mission.",
             List.of("true", "false"), List.of(choice("type", "Kind", "An attack")));
         step("do_flank", "DO attack from the side", DO, Kind.ACTION, STATE,
-            "Sends the mission's units beside its target. Add \"Let me give attacks orders\" and put a wait before this.",
+            "Sends the mission's units beside its target.",
             List.of("then"), List.of(choice("side", "Side", "West"), choice("width", "How wide", "Medium")));
         plainRule("simple_more_attacks", "More (or fewer) attacks", "100 is normal; 200 asks for twice as many.",
             number("value", "Percent", "150"));
@@ -273,8 +271,8 @@ public final class NodeCatalog {
             number("value", "Percent", "50"));
         plainRule("simple_caution", "Route caution", "How much the computer avoids risky ground. 100 is normal.",
             number("value", "Percent", "200"));
-        plainRule("simple_command", "Let me give attacks orders",
-            "Needed for the order and side-attack nodes: the game stops ordering attack units itself.",
+        plainRule("simple_command", "Take over every attack",
+            "The game stops ordering any attack unit, so only your nodes move them. Order nodes do not need this.",
             bool("when", "On", "true"));
         move(WHEN, "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize");
         move(IF_TIME, "cooldown", "do_once", "every_nth", "sequence");
@@ -284,6 +282,7 @@ public final class NodeCatalog {
         rename("if_mission", "If the mission is");
         rename("do_flank", "Attack from the side");
         presets();
+        move(RULES, "simple_command");
     }
 
     private static void move(String category, String... ids) {

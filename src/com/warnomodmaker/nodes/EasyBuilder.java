@@ -76,7 +76,7 @@ public final class EasyBuilder {
     private static NodeGraph rule(String type, String value, String param, String paramValue) {
         Make m = new Make();
         var node = m.at(type, 0, 0);
-        node.values.put(type.equals("simple_command") ? "when" : "value", value);
+        node.values.put("value", value);
         if (param != null) node.values.put(param, paramValue);
         return m.graph;
     }
@@ -108,7 +108,7 @@ public final class EasyBuilder {
         return m.graph;
     }
 
-    /** When an attack is under way, wait, then do one thing; plus the permission to give attacks orders. */
+    /** When an attack is under way, wait, then do one thing. */
     private static NodeGraph.Node ordering(Make m, int seconds, String action) {
         var when = m.at("on_Mission_UpdateRunning", 0, 0);
         var attack = m.at("if_mission", 1, 0);
@@ -118,7 +118,6 @@ public final class EasyBuilder {
         m.then(when, "then", attack);
         m.then(attack, "true", wait);
         m.then(wait, "then", order);
-        m.at("simple_command", 0, 2).values.put("when", "true");
         return order;
     }
 

@@ -108,11 +108,6 @@ public final class GraphTemplates {
     static NodeGraph twoSidedAttack() {
         NodeGraph graph = new NodeGraph();
         graph.name = "Attack from the side (experimental)";
-        var type = at(graph, "mission_type", 0, 3);
-        var isAttack = at(graph, "text_contains", 1, 3);
-        var take = at(graph, "rule_take_over", 2, 3);
-        wire(graph, type, isAttack, "text");
-        wire(graph, isAttack, take, "when");
         var event = at(graph, "on_Mission_UpdateRunning", 0, 0);
         var attack = at(graph, "text_contains", 1, 1.2);
         var branch = at(graph, "branch", 2, 0);

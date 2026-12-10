@@ -46,9 +46,9 @@ The node list starts with 66 simple nodes. A mod reads like a sentence: **When**
 | Do: the mission | cancel it, start another like it, write to the log |
 | Game rules | more or fewer attacks, defences, air strikes, artillery or recon; quiet opening; hold attacks until a minute; attack only in strength; ban a mission type; damage; route caution |
 
-Game rules need no wires. For any order to stick, add **Let me give attacks orders**; the right-hand
-panel reminds you. Put **Wait between repeats** before an order under "under way", or it repeats
-constantly. Tick **Show every node** to mix in the advanced nodes; they share the same wires.
+Game rules need no wires. Orders need no setup: the units you order stop taking the game's orders
+until their mission ends, the others carry on as usual, and the same order is not repeated more than
+every 15 seconds. Tick **Show every node** to mix in the advanced nodes; they share the same wires.
 
 The newer simple nodes have not all been tried in a match.
 
@@ -70,9 +70,9 @@ click a problem to jump to its node.
 
 ## Missions of your own (experimental)
 
-Load the **Attack from the side** example. **Take over mission** stops the game
-ordering that attack's units; **Order units** then sends them to the target plus
-your offset (the map is about two million wide). Keep a **Cooldown** before it.
+Load the **Attack from the side** example. **Order units** sends that attack's units to the target
+plus your offset (the map is about two million wide), and they stop taking the game's own orders.
+**Take over mission** goes further and hands you a whole mission from the moment it sets off.
 **Mission health** and **Start another like this** work under mission events, as
 do **Distance to target**, **Enemies near units**, **Enemies at target** and
 **Order units at nearest enemy**. Enemies are only those the computer can see.
