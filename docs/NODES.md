@@ -32,15 +32,25 @@ changing a graph.
 
 ## When, If, Do
 
-The node list starts with these. A mod reads like a sentence:
+The node list starts with 66 simple nodes. A mod reads like a sentence: **When** something happens,
+**If** something is true, **Do** something.
 
-- **When** a mission is planned, sets off or is under way,
-- **If** the mission is an attack, or enemies nearby are more than 5, or its health is less than 40%,
-- **Do** attack from the side, order units at the nearest enemy, send another wave or cancel it.
+| Group | Nodes |
+|---|---|
+| When | a mission is planned, sets off, or is under way |
+| If: the fight | enemies close or few, target defended, weak, far or close, units hurt or healthy, force large or small, mission kind, any single check |
+| If: unit types | we have infantry, armour or helicopters; enemy infantry, armour, helicopters or planes are close |
+| If: timing | past or before a minute, a dice roll, only once, every so often, every Nth time, do several things |
+| Do: orders | attack head on or from the side, rush, advance carefully, move, hold, hunt the nearest enemy, smoke, fire on the position, assault or occupy buildings, unload |
+| Do: by unit type | infantry, armour, vehicles or helicopters act alone; keep commanders or supply back |
+| Do: the mission | cancel it, start another like it, write to the log |
+| Game rules | more or fewer attacks, defences, air strikes, artillery or recon; quiet opening; hold attacks until a minute; attack only in strength; ban a mission type; damage; route caution |
 
-**Game rules** are single nodes that need no wires: more or fewer attacks, attack only in strength,
-ban a mission type, damage, route caution. To give attacks your own orders, add **Let me give attacks
-orders**. Tick **Show every node** for everything below.
+Game rules need no wires. For any order to stick, add **Let me give attacks orders**; the right-hand
+panel reminds you. Put **Wait between repeats** before an order under "under way", or it repeats
+constantly. Tick **Show every node** to mix in the advanced nodes; they share the same wires.
+
+The newer simple nodes have not all been tried in a match.
 
 ## How a graph works
 

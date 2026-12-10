@@ -1,5 +1,6 @@
 package com.warnomodmaker.nodes;
 
+import java.util.Locale;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,7 +72,92 @@ public final class NodeCatalog {
     public static final List<String> SIDES = List.of("West", "East", "South", "North");
     public static final List<String> WIDTHS = List.of("Narrow", "Medium", "Wide");
 
-    public static final String WHEN = "1. When", IF = "2. If", DO = "3. Do", GAME = "4. Game rules";
+    public static final String WHEN = "1. When", IF = "2. If: the fight", IF_UNITS = "2. If: unit types",
+        IF_TIME = "2. If: timing", DO = "3. Do: orders", DO_TYPE = "3. Do: by unit type", DO_MISSION = "3. Do: the mission",
+        GAME = "4. Game rules";
+
+    /** What each ready-made node says; "#" stands for its number. */
+    public static final Map<String, String> PHRASES = new LinkedHashMap<>();
+
+    /** The When / If / Do nodes, as opposed to the full set. */
+    public static boolean isPlain(NodeType type) {
+        return type.category().matches("[1-4]\\..*");
+    }
+
+    private static final String ORDER_NOTE = " Add \"Let me give attacks orders\", or the game overrides it.";
+
+    private static void check(String id, String category, String title, String phrase, String value) {
+        PHRASES.put(id, phrase);
+        step(id, title, category, Kind.FLOW, STATE, "True when " + phrase.replace("#", "the number you set") + ".",
+            List.of("true", "false"), List.of(), number("value", "Number", value));
+    }
+
+    private static void order(String id, String category, String title, String help) {
+        PHRASES.put(id, title.toLowerCase(Locale.ROOT));
+        step(id, title, category, Kind.ACTION, STATE, help + ORDER_NOTE, List.of("then"), List.of());
+    }
+
+    private static void preset(String id, String title, String phrase, String label, String value) {
+        PHRASES.put(id, phrase);
+        plainRule(id, title, phrase.replace("#", "your number"), number("value", label, value));
+    }
+
+    private static void presets() {
+        check("if_enemies_near", IF, "If enemies are close", "more than # enemies are near the units", "5");
+        check("if_enemies_few", IF, "If few enemies are close", "fewer than # enemies are near the units", "3");
+        check("if_target_defended", IF, "If the target is defended", "more than # enemies are at the target", "4");
+        check("if_target_open", IF, "If the target is weak", "fewer than # enemies are at the target", "2");
+        check("if_health_below", IF, "If the units are badly hurt", "average health is under #%", "40");
+        check("if_health_above", IF, "If the units are healthy", "average health is over #%", "75");
+        check("if_units_below", IF, "If few units are left", "the mission has fewer than # units", "4");
+        check("if_units_above", IF, "If the force is large", "the mission has more than # units", "8");
+        check("if_target_far", IF, "If the target is far", "the target is further than # thousand", "200");
+        check("if_target_close", IF, "If the target is close", "the target is closer than # thousand", "80");
+        check("if_after_minute", IF_TIME, "If the match is past minute", "the match is past minute #", "10");
+        check("if_before_minute", IF_TIME, "If the match is before minute", "the match is before minute #", "10");
+        check("if_chance", IF_TIME, "If a dice roll succeeds", "a #% chance comes up", "50");
+        check("if_have_infantry", IF_UNITS, "If we have infantry", "the mission has more than # infantry", "0");
+        check("if_have_armour", IF_UNITS, "If we have armour", "the mission has more than # armoured units", "0");
+        check("if_have_helicopters", IF_UNITS, "If we have helicopters", "the mission has more than # helicopters", "0");
+        check("if_enemy_infantry", IF_UNITS, "If enemy infantry is close", "more than # enemy infantry are near", "0");
+        check("if_enemy_armour", IF_UNITS, "If enemy armour is close", "more than # enemy armoured units are near", "0");
+        check("if_enemy_helicopters", IF_UNITS, "If enemy helicopters are close", "more than # enemy helicopters are near", "0");
+        check("if_enemy_planes", IF_UNITS, "If enemy planes are close", "more than # enemy planes are near", "0");
+
+        order("do_attack_target", DO, "Attack the target head on", "Everyone moves to the target, fighting on the way.");
+        order("do_rush_target", DO, "Rush the target", "The fast version of attack-move.");
+        order("do_careful_advance", DO, "Advance carefully", "Attack-move on a safer route.");
+        order("do_move_target", DO, "Move to the target", "A plain move.");
+        order("do_quick_move", DO, "Drive to the target fast", "Fast move, using roads where it helps.");
+        order("do_stop", DO, "Hold position", "Everyone stops where they are.");
+        order("do_smoke_target", DO, "Smoke the target", "Units that can fire smoke do so on the target.");
+        order("do_shell_target", DO, "Fire on the target position", "Units that can fire on the ground do so.");
+        order("do_smoke_self", DO, "Pop defensive smoke", "Vehicles with smoke launchers use them.");
+        order("do_assault_town", DO, "Assault the buildings", "Infantry clear the district at the target.");
+        order("do_enter_buildings", DO, "Occupy the buildings", "Infantry go into the district at the target.");
+        order("do_unload", DO, "Unload at the target", "Transports drive up and let troops out.");
+        order("do_infantry_attack", DO_TYPE, "Infantry attack", "Only the infantry attack-move.");
+        order("do_infantry_buildings", DO_TYPE, "Infantry take the buildings", "Only the infantry go in.");
+        order("do_armour_lead", DO_TYPE, "Armour leads", "Only armoured units rush the target.");
+        order("do_armour_shell", DO_TYPE, "Armour fires on the target", "Only armoured units fire on the position.");
+        order("do_vehicles_attack", DO_TYPE, "Vehicles attack", "Only vehicles attack-move.");
+        order("do_helicopters_strike", DO_TYPE, "Helicopters strike", "Only helicopters attack-move.");
+        order("do_command_hold", DO_TYPE, "Keep commanders back", "Command units stop instead of leading the attack.");
+        order("do_supply_hold", DO_TYPE, "Keep supply back", "Supply units stop instead of following to the front.");
+
+        preset("simple_more_defences", "More (or fewer) defences", "Ask for defences at #% of normal.", "Percent", "150");
+        preset("simple_more_airstrikes", "More (or fewer) air strikes", "Ask for air strikes at #% of normal.", "Percent", "50");
+        preset("simple_more_artillery", "More (or less) artillery", "Ask for artillery missions at #% of normal.", "Percent", "50");
+        preset("simple_more_recon", "More (or less) air recon", "Ask for air recon at #% of normal.", "Percent", "150");
+        preset("simple_quiet_start", "Quiet opening", "No attacks are planned for # minutes.", "Minutes", "5");
+        preset("simple_launch_after", "Hold all attacks", "Attacks do not set off before minute #.", "Minute", "8");
+    }
+
+    private static void rename(String id, String title) {
+        NodeType t = TYPES.get(id);
+        TYPES.put(id, new NodeType(t.id(), title, t.category(), t.help(), t.kind(), t.inputs(), t.outputs(),
+            t.execOut(), t.needs(), t.offers(), t.params()));
+    }
 
     /** A data socket. {@code fallback} is the value a new node has while nothing is wired to the input. */
     public record Port(String name, String label, PortType type, String fallback) {
@@ -191,8 +277,13 @@ public final class NodeCatalog {
             "Needed for the order and side-attack nodes: the game stops ordering attack units itself.",
             bool("when", "On", "true"));
         move(WHEN, "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize");
-        move(IF, "cooldown", "do_once");
-        move(DO, "cancel_mission", "order_nearest_enemy", "repeat_mission", "log_text");
+        move(IF_TIME, "cooldown", "do_once", "every_nth", "sequence");
+        move(DO, "order_nearest_enemy");
+        move(DO_MISSION, "cancel_mission", "repeat_mission", "log_text");
+        rename("if_check", "If something is true");
+        rename("if_mission", "If the mission is");
+        rename("do_flank", "Attack from the side");
+        presets();
     }
 
     private static void move(String category, String... ids) {

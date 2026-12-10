@@ -37,7 +37,7 @@ Pick which units or weapons, what to change and by how much, then press **Add to
 
 ## Node Editor
 
-Build a match behaviour mod from **When**, **If** and **Do** nodes, press **Add to game**, and start WARNO from Steam. [Full guide](docs/NODES.md).
+Build a match behaviour mod from 66 plain **When**, **If** and **Do** nodes, press **Add to game**, and start WARNO from Steam. [Full guide](docs/NODES.md).
 
 - **Ready-made** mods and an **Easy builder** if you would rather not wire anything.
 - **Show every node** for rules, events for 84 game hooks, variables, conditions and maths.

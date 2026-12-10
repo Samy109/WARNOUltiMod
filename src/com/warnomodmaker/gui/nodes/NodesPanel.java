@@ -365,10 +365,6 @@ public final class NodesPanel extends JPanel {
     }
 
     /** The nodes most mods need; the rest appear with "Show every node" or in a search. */
-    private static final java.util.Set<String> COMMON = java.util.Set.of(
-        "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize", "if_check", "if_mission", "cooldown",
-        "do_once", "cancel_mission", "order_nearest_enemy", "do_flank", "repeat_mission", "log_text",
-        "simple_more_attacks", "simple_wait_for", "simple_ban", "simple_damage", "simple_caution", "simple_command");
 
     private final JCheckBox everyNode = new JCheckBox("Show every node (advanced)");
 
@@ -378,7 +374,7 @@ public final class NodesPanel extends JPanel {
             everyNode.isSelected() || !query.isEmpty() ? new LinkedHashMap<>() : new java.util.TreeMap<>();
         for (NodeType type : NodeCatalog.all())
             if (GraphCanvas.matches(type, query)
-                && (everyNode.isSelected() || !query.isEmpty() || COMMON.contains(type.id())))
+                && (everyNode.isSelected() || !query.isEmpty() || NodeCatalog.isPlain(type)))
                 categories.computeIfAbsent(type.category(), DefaultMutableTreeNode::new).add(new DefaultMutableTreeNode(type));
         DefaultMutableTreeNode root = new DefaultMutableTreeNode();
         categories.values().forEach(root::add);

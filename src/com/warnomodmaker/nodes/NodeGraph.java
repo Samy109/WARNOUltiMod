@@ -229,13 +229,22 @@ public final class NodeGraph {
                     case "rule_danger" -> "Danger = " + input + ".";
                     case "rule_damage" -> "Damage of every hit = " + input + ".";
                     case "rule_block_effect" -> "Do not apply an effect when " + input + ".";
-                    default -> node.type.title() + ": " + input + ".";
+                    default -> NodeCatalog.PHRASES.containsKey(node.type.id())
+                        ? NodeCatalog.PHRASES.get(node.type.id()).replace("#", input)
+                        : node.type.title() + ": " + input + ".";
                 });
             } else if (node.type.kind() == Kind.EVENT) {
                 String does = flow(node, "then", new HashSet<>());
                 if (!does.isEmpty()) sentences.add(node.type.title() + " → " + does + ".");
             }
         }
+        // Without this the game keeps giving its own orders, which undoes the graph's.
+        boolean orders = nodes.values().stream().anyMatch(n -> n.type.id().startsWith("order_")
+            || n.type.id().equals("do_flank") || n.type.id().startsWith("do_") && n.type.help().contains("overrides"));
+        boolean command = nodes.values().stream().anyMatch(n -> n.type.id().equals("simple_command")
+            || n.type.id().equals("rule_take_over"));
+        if (orders && !command)
+            sentences.add("Add \"Let me give attacks orders\", or the game will override these orders.");
         return sentences;
     }
 
@@ -247,6 +256,13 @@ public final class NodeGraph {
         if (!path.add(node.id) || path.size() > 24) return "...";
         List<String> in = new ArrayList<>();
         for (Port port : node.type.inputs()) in.add(say(node, port, new HashSet<>()));
+        String phrase = NodeCatalog.PHRASES.get(node.type.id());
+        if (phrase != null && node.type.execOut().contains("true")) {
+            String yes = flow(node, "true", path), no = flow(node, "false", path);
+            path.remove(node.id);
+            return "if " + phrase.replace("#", in.get(0)) + " then [" + (yes.isEmpty() ? "nothing" : yes) + "]"
+                + (no.isEmpty() ? "" : " otherwise [" + no + "]");
+        }
         String text = switch (node.type.id()) {
             case "if_check", "if_mission" -> {
                 String yes = flow(node, "true", path), no = flow(node, "false", path);
@@ -286,7 +302,7 @@ public final class NodeGraph {
                         + " (offset " + in.get(0) + ", " + in.get(1) + ")";
                     case "set_number", "set_flag", "set_text" -> "set " + name + " to " + in.get(1);
                     case "add_number" -> "add " + in.get(1) + " to " + name;
-                    default -> node.type.title();
+                    default -> NodeCatalog.PHRASES.getOrDefault(node.type.id(), node.type.title());
                 };
                 String rest = flow(node, "then", path);
                 yield rest.isEmpty() ? act : act + ", then " + rest;
