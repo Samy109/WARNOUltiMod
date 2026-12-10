@@ -1,7 +1,6 @@
 package com.warnomodmaker.gui.nodes;
 
 import com.warnomodmaker.combine.Models.WarnoPaths;
-import com.warnomodmaker.combine.WarnoLocator;
 import com.warnomodmaker.gui.theme.RoundedPanel;
 import com.warnomodmaker.gui.theme.WarnoTheme;
 import com.warnomodmaker.nodes.GraphStore;
@@ -9,6 +8,9 @@ import com.warnomodmaker.nodes.GraphTemplates;
 import com.warnomodmaker.nodes.LoaderInstaller;
 import com.warnomodmaker.nodes.ModLibrary;
 import com.warnomodmaker.nodes.EasyBuilder;
+import com.warnomodmaker.combine.WarnoLocator;
+import com.warnomodmaker.rules.RuleLibrary;
+import com.warnomodmaker.rules.RuleStore;
 import com.warnomodmaker.nodes.NodeCatalog;
 import com.warnomodmaker.nodes.NodeCatalog.NodeType;
 import com.warnomodmaker.nodes.NodeGraph;
@@ -46,6 +48,7 @@ public final class NodesPanel extends JPanel {
 
     private final GraphStore store;
     private final ModLibrary library = new ModLibrary();
+    private final RuleStore ruleStore;
     private final LoaderInstaller installer = new LoaderInstaller().withMods(library);
     private final GraphCanvas canvas = new GraphCanvas();
     private final DefaultListModel<Entry> graphModel = new DefaultListModel<>();
@@ -58,7 +61,7 @@ public final class NodesPanel extends JPanel {
     private final JTextArea summary = WarnoTheme.wrappingCaption("");
     private final JPanel problems = column();
     private final JTextField warnoBox = new JTextField();
-    private final JButton playButton = WarnoTheme.accentButton("Play with mods", ICON_PLAY);
+    private final JButton playButton = WarnoTheme.accentButton("Add to game", ICON_PLAY);
     private final JButton logButton = WarnoTheme.button("Game log", ICON_LOG);
     private final JLabel status = WarnoTheme.caption("");
     private final Timer saver = new Timer(400, e -> save());
@@ -76,6 +79,7 @@ public final class NodesPanel extends JPanel {
     public NodesPanel(GraphStore store) {
         super(new BorderLayout());
         this.store = store;
+        this.ruleStore = new RuleStore(store.folder().resolveSibling("rules"));
         setBackground(WarnoTheme.BACKGROUND);
         saver.setRepeats(false);
         add(buildSidebar(), BorderLayout.WEST);
@@ -161,7 +165,7 @@ public final class NodesPanel extends JPanel {
         java.util.List<Integer> values = answers.stream().map(java.util.function.IntSupplier::getAsInt).toList();
         newGraph(recipe.title(), recipe.build().apply(values));
         SwingUtilities.invokeLater(canvas::frameAll);
-        status.setText("Made \"" + recipe.title() + "\". It is ticked: press Play with mods to try it.");
+        status.setText("Made \"" + recipe.title() + "\". It is ticked: press Add to game to try it.");
     }
 
     /** At start-up: take out a loader that an interrupted play session left in the game. */
@@ -228,7 +232,7 @@ public final class NodesPanel extends JPanel {
         brand.add(mark, BorderLayout.WEST);
         JPanel brandText = column();
         put(brandText, WarnoTheme.title("Node Editor", 19), 0);
-        put(brandText, WarnoTheme.caption("Behaviour mods without code"), 0);
+        put(brandText, WarnoTheme.caption("Match behaviour: when, if, do"), 0);
         brand.add(brandText, BorderLayout.CENTER);
         put(top, brand, 16);
 
@@ -252,17 +256,32 @@ public final class NodesPanel extends JPanel {
         graphs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
         put(top, graphs, 6);
 
-        JButton easy = WarnoTheme.button("Make a mod the easy way", ICON_ADD);
-        easy.setBackground(WarnoTheme.ACCENT);
-        easy.setForeground(WarnoTheme.ACCENT_TEXT);
-        easy.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        JButton ready = WarnoTheme.button("Ready-made", (char) 0);
+        ready.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        ready.addActionListener(e -> {
+            RuleLibrary.Entry entry = RuleLibraryDialog.pick(this, false);
+            if (entry == null) return;
+            NodeGraph graph = entry.graph().get();
+            newGraph(graph.name, graph);
+            SwingUtilities.invokeLater(canvas::frameAll);
+        });
+        put(top, ready, 6);
+
+        JButton easy = WarnoTheme.button("Easy builder", ICON_ADD);
         easy.addActionListener(e -> showEasyBuilder());
+        easy.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         put(top, easy, 6);
 
-        JButton share = WarnoTheme.button("Share mods", (char) 0);
-        share.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        JPanel sharing = new JPanel(new GridLayout(1, 2, 6, 0));
+        sharing.setOpaque(false);
+        sharing.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        JButton bringIn = WarnoTheme.button("Import", (char) 0);
+        bringIn.addActionListener(e -> importMod());
+        JButton share = WarnoTheme.button("Export", (char) 0);
         share.addActionListener(e -> showImportMenu(share));
-        put(top, share, 6);
+        sharing.add(bringIn);
+        sharing.add(share);
+        put(top, sharing, 6);
 
         JPanel buttons = new JPanel(new BorderLayout(6, 0));
         buttons.setOpaque(false);
@@ -296,7 +315,10 @@ public final class NodesPanel extends JPanel {
         WarnoTheme.placeholder(search, "Search, e.g. attack, damage, variable");
         search.getDocument().addDocumentListener(new GraphCanvas.OnChange(this::fillPalette));
         everyNode.setOpaque(false);
-        everyNode.addActionListener(e -> fillPalette());
+        everyNode.addActionListener(e -> {
+            fillPalette();
+            canvas.setAdvanced(everyNode.isSelected());
+        });
         search.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         put(top, search, 0);
         put(top, everyNode, 4);
@@ -344,17 +366,16 @@ public final class NodesPanel extends JPanel {
 
     /** The nodes most mods need; the rest appear with "Show every node" or in a search. */
     private static final java.util.Set<String> COMMON = java.util.Set.of(
-        "rule_mission_count", "rule_hold_launch", "rule_block_mission", "rule_damage", "rule_path_cost",
-        "rule_take_over", "mission_type", "units", "current", "match_seconds", "chance", "mission_health",
-        "mission_distance", "enemies_near", "number", "text_contains", "text_is", "greater", "less", "and", "or", "not",
-        "multiply", "branch", "cooldown", "do_once", "cancel_mission", "order_units", "order_nearest_enemy",
-        "repeat_mission", "log_text", "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize");
+        "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize", "if_check", "if_mission", "cooldown",
+        "do_once", "cancel_mission", "order_nearest_enemy", "do_flank", "repeat_mission", "log_text",
+        "simple_more_attacks", "simple_wait_for", "simple_ban", "simple_damage", "simple_caution", "simple_command");
 
     private final JCheckBox everyNode = new JCheckBox("Show every node (advanced)");
 
     private void fillPalette() {
         String query = search.getText().trim();
-        Map<String, DefaultMutableTreeNode> categories = new LinkedHashMap<>();
+        Map<String, DefaultMutableTreeNode> categories =
+            everyNode.isSelected() || !query.isEmpty() ? new LinkedHashMap<>() : new java.util.TreeMap<>();
         for (NodeType type : NodeCatalog.all())
             if (GraphCanvas.matches(type, query)
                 && (everyNode.isSelected() || !query.isEmpty() || COMMON.contains(type.id())))
@@ -437,14 +458,17 @@ public final class NodesPanel extends JPanel {
         browse.addActionListener(e -> browse());
         left.add(browse, BorderLayout.EAST);
         bar.add(left, BorderLayout.WEST);
-        status.setText("Single player only. The loader is in the game only while you play from here.");
+        status.setText("Single player only. Add to game, then start WARNO from Steam.");
         bar.add(status, BorderLayout.CENTER);
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
         logButton.addActionListener(e -> openLog());
         playButton.setBackground(WarnoTheme.ACCENT);
-        playButton.addActionListener(e -> play());
+        playButton.addActionListener(e -> addToGame());
         right.add(logButton);
+        JButton takeOut = WarnoTheme.button("Remove from game", (char) 0);
+        takeOut.addActionListener(e -> removeFromGame());
+        right.add(takeOut);
         right.add(playButton);
         bar.add(right, BorderLayout.EAST);
         if (!LoaderInstaller.loaderAvailable()) {
@@ -655,13 +679,13 @@ public final class NodesPanel extends JPanel {
         one.setEnabled(current != null);
         one.addActionListener(e -> export(current.name(), List.of(current.file()), List.of()));
         menu.add(one);
-        JMenuItem ticked = new JMenuItem("Export all ticked graphs...");
+        JMenuItem ticked = new JMenuItem("Export everything ticked...");
         ticked.addActionListener(e -> {
-            List<Path> files = new ArrayList<>();
+                        List<Path> files = new ArrayList<>();
             for (int i = 0; i < graphModel.size(); i++)
                 if (graphModel.get(i).enabled()) files.add(graphModel.get(i).file());
-            if (files.isEmpty()) error("Tick at least one graph first.");
-            else export("My WARNO graphs", files, List.of());
+            if (files.isEmpty() && library.codeMods().isEmpty()) error("Tick at least one graph first.");
+            else export("My WARNO mods", files, library.codeMods());
         });
         menu.add(ticked);
         for (Path dll : library.codeMods()) {
@@ -670,7 +694,7 @@ public final class NodesPanel extends JPanel {
             menu.add(send);
         }
         menu.addSeparator();
-        JMenuItem add = new JMenuItem("Import a shared mod (.zip, .dll or .wmlgraph)...");
+        JMenuItem add = new JMenuItem("Import a shared mod (.zip, .dll, .wmlgraph or .wmlrules)...");
         add.addActionListener(e -> importMod());
         menu.add(add);
         for (Path dll : library.codeMods()) {
@@ -713,7 +737,7 @@ public final class NodesPanel extends JPanel {
     private void importMod() {
         JFileChooser chooser = new JFileChooser();
         chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
-            "Mods (*.zip, *.dll, *.wmlgraph)", "zip", "dll", "wmlgraph"));
+            "Mods (*.zip, *.dll, *.wmlgraph, *.wmlrules)", "zip", "dll", "wmlgraph", "wmlrules"));
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path file = chooser.getSelectedFile().toPath();
         try {
@@ -722,20 +746,20 @@ public final class NodesPanel extends JPanel {
                     + "Only continue if you trust the person who made it.",
                 "Import a code mod", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION)
                 return;
-            ModLibrary.Imported got = library.importFile(file, store);
-            refreshList(current);
+            ModLibrary.Imported got = library.importFile(file, store, ruleStore);
+                refreshList(current);
             if (got.isEmpty()) error("There was no mod in that file.");
             else JOptionPane.showMessageDialog(this,
                 (got.codeMods().isEmpty() ? "" : "Code mods: " + String.join(", ", got.codeMods()) + "\n")
-                    + (got.graphs().isEmpty() ? "" : "Graphs: " + String.join(", ", got.graphs()) + "\n")
-                    + "\nThey are used the next time you press Play with mods.",
+                    + (got.graphs().isEmpty() ? "" : "Graphs and rules: " + String.join(", ", got.graphs()) + "\n")
+                    + "\nThey are used the next time you press Add to game.",
                 "Imported", JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException | RuntimeException x) {
             error("Could not import: " + x.getMessage());
         }
     }
 
-    private void play() {
+    private void addToGame() {
         if (playing) return;
         if (saver.isRunning()) save();
         if (warnoBox.getText().isEmpty()) {
@@ -751,33 +775,31 @@ public final class NodesPanel extends JPanel {
             else chosen.add(entry.file());
         }
         if (!unfinished.isEmpty() && JOptionPane.showConfirmDialog(this,
-            "These ticked graphs are unfinished and will be left out:\n  " + String.join("\n  ", unfinished) + "\n\nPlay anyway?",
+            "These ticked graphs are unfinished and will be left out:\n  " + String.join("\n  ", unfinished) + "\n\nContinue?",
             "Unfinished graphs", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         if (chosen.isEmpty() && library.codeMods().isEmpty()) {
             error("Tick at least one finished graph.");
             return;
         }
-        Path warno = Path.of(warnoBox.getText());
-        playing = true;
-        cancelled = false;
-        playButton.setEnabled(false);
-        Thread thread = new Thread(() -> {
-            try {
-                installer.play(warno, chosen, game -> Desktop.getDesktop().browse(URI.create("steam://rungameid/1611600")),
-                    message -> SwingUtilities.invokeLater(() -> status.setText(message)), () -> cancelled);
-            } catch (IOException e) {
-                SwingUtilities.invokeLater(() -> error(e.getMessage()));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } finally {
-                SwingUtilities.invokeLater(() -> {
-                    playing = false;
-                    playButton.setEnabled(true);
-                });
-            }
-        }, "play-with-mods");
-        thread.setDaemon(true);
-        thread.start();
+        try {
+            installer.addToGame(Path.of(warnoBox.getText()), chosen);
+            status.setText("Added. Start WARNO from Steam. Single player only: remove before playing online.");
+        } catch (IOException | RuntimeException e) {
+            error(e.getMessage());
+        }
+    }
+
+    private void removeFromGame() {
+        if (warnoBox.getText().isEmpty()) {
+            error("Choose the WARNO folder first.");
+            return;
+        }
+        try {
+            installer.uninstall(Path.of(warnoBox.getText()));
+            status.setText("Removed. WARNO starts without behaviour mods.");
+        } catch (IOException | RuntimeException e) {
+            error(e.getMessage());
+        }
     }
 
     private void openLog() {
@@ -787,7 +809,7 @@ public final class NodesPanel extends JPanel {
         }
         Path log = Path.of(warnoBox.getText(), "wml", "wml.log");
         if (!Files.isRegularFile(log)) {
-            error("There is no log yet. Play with mods once first.");
+            error("There is no log yet. Add to game and play once first.");
             return;
         }
         try {

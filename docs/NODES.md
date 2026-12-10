@@ -1,16 +1,19 @@
 # Node Editor: change how WARNO behaves, without code
 
 Wire boxes together to change the computer opponent's decisions and some
-gameplay rules, then press **Play with mods**. Single player only.
+gameplay rules, press **Add to game**, then start WARNO from Steam. Single player only.
+
+To change unit and weapon values instead, use the [Behavior Editor](BEHAVIOR.md).
 
 ![The Node Editor](screenshots/nodes.png)
 
 ## Your first mod, no wiring
 
-1. Open the **Node Editor** and press **Make a mod the easy way** (it opens by itself the first time).
+1. Open the **Node Editor** and press **Easy builder** (it opens by itself the first time), or **Ready-made**.
 2. Pick what you want to change, for example **Attack with bigger groups**.
 3. Set the number and press **Make this mod**.
-4. Check the WARNO folder at the bottom, press **Play with mods**, and start a skirmish.
+4. Check the WARNO folder at the bottom and press **Add to game**.
+5. Start WARNO from Steam and play a skirmish.
 
 | Easy mods | |
 |---|---|
@@ -23,12 +26,21 @@ gameplay rules, then press **Play with mods**. Single player only.
 Each one makes an ordinary graph: the right-hand panel says in plain English what it does, and you
 can change any number on it.
 
-UltiMod puts the mod loader into the game folder, starts WARNO, and removes the loader when you
-quit. Keep UltiMod open while you play. Starting WARNO from Steam afterwards runs it without mods.
-If UltiMod closes or crashes mid-game, quit WARNO and start UltiMod again: it removes the loader.
-Do this before playing multiplayer.
+**Add to game** puts the mod loader and your ticked graphs into the game folder. They stay until you
+press **Remove from game**, so do that before playing multiplayer. Press **Add to game** again after
+changing a graph.
 
-The node list shows the common nodes; tick **Show every node** or search for the rest.
+## When, If, Do
+
+The node list starts with these. A mod reads like a sentence:
+
+- **When** a mission is planned, sets off or is under way,
+- **If** the mission is an attack, or enemies nearby are more than 5, or its health is less than 40%,
+- **Do** attack from the side, order units at the nearest enemy, send another wave or cancel it.
+
+**Game rules** are single nodes that need no wires: more or fewer attacks, attack only in strength,
+ban a mission type, damage, route caution. To give attacks your own orders, add **Let me give attacks
+orders**. Tick **Show every node** for everything below.
 
 ## How a graph works
 
@@ -61,10 +73,11 @@ Splitting units into groups needs a C++ mod:
 
 ## Sharing and importing
 
-**Share mods** exports this graph, all ticked graphs or an imported code mod as one zip to send. It
-also imports a zip, `.dll` or `.wmlgraph` someone sent you, used the next time you press
-**Play with mods**. Code mods run inside the game, so only import from people you trust. What
-to send others: [Sharing mods](https://github.com/Samy109/WarnoModLoader/blob/main/docs/SHARING_MODS.md).
+**Export** saves this graph, everything ticked or an imported code mod as one zip to send.
+**Import** takes a zip, `.dll` or `.wmlgraph`; press **Add to game** afterwards. Files are checked
+on the way in and out, and ones that could harm a PC are refused. Code mods run inside the game, so
+still only import from people you trust. What to send others:
+[Sharing mods](https://github.com/Samy109/WarnoModLoader/blob/main/docs/SHARING_MODS.md).
 
 ## Controls
 

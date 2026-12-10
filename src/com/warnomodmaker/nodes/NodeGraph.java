@@ -216,6 +216,13 @@ public final class NodeGraph {
                     case "rule_hold_planning" -> "Delay planning while " + input + ".";
                     case "rule_block_mission" -> "Create no mission when " + input + ".";
                     case "rule_lane" -> "Use lane number " + input + ".";
+                    case "simple_more_attacks" -> "Ask for attacks at " + input + "% of normal.";
+                    case "simple_wait_for" -> "Attack only with " + input + " units or more.";
+                    case "simple_ban" -> "No " + node.values.getOrDefault("type", "?").toLowerCase(Locale.ROOT)
+                        + " missions for " + input + " minutes (0 = ever).";
+                    case "simple_damage" -> "Every hit does " + input + "% damage.";
+                    case "simple_caution" -> "Routes are weighed at " + input + "% caution.";
+                    case "simple_command" -> "Your nodes give attacks their orders.";
                     case "rule_take_over" -> "Take over a mission at launch when " + input + ".";
                     case "rule_block_phase" -> "Block the strategy's next phase while " + input + ".";
                     case "rule_path_cost" -> "Route cost = " + input + ".";
@@ -241,6 +248,15 @@ public final class NodeGraph {
         List<String> in = new ArrayList<>();
         for (Port port : node.type.inputs()) in.add(say(node, port, new HashSet<>()));
         String text = switch (node.type.id()) {
+            case "if_check", "if_mission" -> {
+                String yes = flow(node, "true", path), no = flow(node, "false", path);
+                String test = node.type.id().equals("if_mission")
+                    ? "the mission is " + node.values.getOrDefault("type", "?").toLowerCase(Locale.ROOT)
+                    : node.values.getOrDefault("what", "?").toLowerCase(Locale.ROOT) + " is "
+                        + node.values.getOrDefault("compare", "?") + " " + in.get(0);
+                yield "if " + test + " then [" + (yes.isEmpty() ? "nothing" : yes) + "]"
+                    + (no.isEmpty() ? "" : " otherwise [" + no + "]");
+            }
             case "branch" -> {
                 String yes = flow(node, "true", path), no = flow(node, "false", path);
                 yield "if " + in.get(0) + " then [" + (yes.isEmpty() ? "nothing" : yes) + "]"
@@ -259,6 +275,8 @@ public final class NodeGraph {
                 String act = switch (node.type.id()) {
                     case "log", "log_text" -> "log \"" + node.values.getOrDefault("message", "") + "\" " + in.get(0);
                     case "cancel_mission" -> "cancel the mission";
+                    case "do_flank" -> "attack from the " + node.values.getOrDefault("side", "?").toLowerCase(Locale.ROOT)
+                        + " (" + node.values.getOrDefault("width", "?").toLowerCase(Locale.ROOT) + ")";
                     case "repeat_mission" -> "start another mission like it";
                     case "order_kind" -> "order its " + node.values.getOrDefault("kind", "?") + " units to "
                         + node.values.getOrDefault("order", "?") + " (offset " + in.get(0) + ", " + in.get(1) + ")";

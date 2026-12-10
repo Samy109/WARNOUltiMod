@@ -29,8 +29,8 @@ public final class EasyBuilder {
     }
 
     private static final int COLUMN = 290, ROW = 130;
-    private static final String[] BANNABLE = {"AirStrike", "Artillery", "AirReco", "CorridorAttack", "ObjectiveAttack",
-        "Supply"};
+    private static final String[] BANNABLE = {"An air strike", "Artillery", "Air reconnaissance", "An attack",
+        "A defence", "Supply"};
 
     /** Places and wires nodes; fails loudly if a recipe is wired wrongly. */
     private static final class Make {
@@ -73,138 +73,88 @@ public final class EasyBuilder {
         }
     }
 
-    private static NodeGraph moreAttacks(int percent) {
+    private static NodeGraph rule(String type, String value, String param, String paramValue) {
         Make m = new Make();
-        var type = m.at("mission_type", 0, 0);
-        var attack = m.at("text_contains", 1, 0);
-        var current = m.at("current", 0, 1.4);
-        var scaled = m.at("multiply", 1, 1.4);
-        scaled.values.put("b", String.valueOf(percent / 100.0));
-        var pick = m.at("pick", 2, 0.5);
-        var rule = m.at("rule_mission_count", 3, 0.7);
-        m.wire(type, attack, "text");
-        m.wire(current, scaled, "a");
-        m.wire(attack, pick, "if");
-        m.wire(scaled, pick, "then");
-        m.wire(current, pick, "else");
-        m.wire(pick, rule, "value");
+        var node = m.at(type, 0, 0);
+        node.values.put(type.equals("simple_command") ? "when" : "value", value);
+        if (param != null) node.values.put(param, paramValue);
         return m.graph;
+    }
+
+    private static NodeGraph moreAttacks(int percent) {
+        return rule("simple_more_attacks", String.valueOf(percent), null, null);
     }
 
     private static NodeGraph biggerGroups(int units) {
-        Make m = new Make();
-        var count = m.at("units", 0, 0);
-        var few = m.at("less", 1, 0);
-        few.values.put("b", String.valueOf(units));
-        var first = m.at("first_launch", 0, 1.2);
-        var both = m.at("and", 2, 0.4);
-        var rule = m.at("rule_hold_launch", 3, 0.5);
-        m.wire(count, few, "a");
-        m.wire(few, both, "a");
-        m.wire(first, both, "b");
-        m.wire(both, rule, "when");
-        return m.graph;
+        return rule("simple_wait_for", String.valueOf(units), null, null);
     }
 
-    private static NodeGraph ban(String missionType, int minutes) {
-        Make m = new Make();
-        var type = m.at("mission_type", 0, 0);
-        var is = m.at("text_is", 1, 0);
-        is.values.put("value", missionType);
-        var rule = m.at("rule_block_mission", 3, 0.5);
-        m.wire(type, is, "text");
-        if (minutes <= 0) {
-            m.wire(is, rule, "when");
-            return m.graph;
-        }
-        var clock = m.at("match_seconds", 0, 1.2);
-        var early = m.at("less", 1, 1.4);
-        early.values.put("b", String.valueOf(minutes * 60));
-        var both = m.at("and", 2, 0.6);
-        m.wire(clock, early, "a");
-        m.wire(is, both, "a");
-        m.wire(early, both, "b");
-        m.wire(both, rule, "when");
-        return m.graph;
+    private static NodeGraph ban(String missionWord, int minutes) {
+        return rule("simple_ban", String.valueOf(minutes), "type", missionWord);
     }
 
     private static NodeGraph giveUpWhenHurt(int percent) {
         Make m = new Make();
-        var attack = m.whileAttacking();
-        var health = m.at("mission_health", 1, 3);
-        var hurt = m.at("less", 2, 2.4);
-        hurt.values.put("b", String.valueOf(percent / 100.0));
-        var known = m.at("at_least", 2, 3.6);
-        known.values.put("b", "0");
-        var both = m.at("and", 3, 2.6);
-        var branch = m.at("branch", 3, 0);
-        var cancel = m.at("cancel_mission", 4, 0);
-        m.wire(health, hurt, "a");
-        m.wire(health, known, "a");
-        m.wire(hurt, both, "a");
-        m.wire(known, both, "b");
-        m.then(attack[1], "true", branch);
-        m.wire(both, branch, "if");
-        m.then(branch, "true", cancel);
+        var when = m.at("on_Mission_UpdateRunning", 0, 0);
+        var attack = m.at("if_mission", 1, 0);
+        var hurt = m.at("if_check", 2, 0);
+        hurt.values.put("what", "Mission health %");
+        hurt.values.put("compare", "less than");
+        hurt.values.put("value", String.valueOf(percent));
+        var cancel = m.at("cancel_mission", 3, 0);
+        m.then(when, "then", attack);
+        m.then(attack, "true", hurt);
+        m.then(hurt, "true", cancel);
         return m.graph;
+    }
+
+    /** When an attack is under way, wait, then do one thing; plus the permission to give attacks orders. */
+    private static NodeGraph.Node ordering(Make m, int seconds, String action) {
+        var when = m.at("on_Mission_UpdateRunning", 0, 0);
+        var attack = m.at("if_mission", 1, 0);
+        var wait = m.at("cooldown", 2, 0);
+        wait.values.put("seconds", String.valueOf(seconds));
+        var order = m.at(action, 3, 0);
+        m.then(when, "then", attack);
+        m.then(attack, "true", wait);
+        m.then(wait, "then", order);
+        m.at("simple_command", 0, 2).values.put("when", "true");
+        return order;
     }
 
     private static NodeGraph huntEnemies(int distance, int seconds) {
         Make m = new Make();
-        var attack = m.whileAttacking();
-        var wait = m.at("cooldown", 3, 0);
-        wait.values.put("seconds", String.valueOf(seconds));
-        var order = m.at("order_nearest_enemy", 4, 0);
-        order.values.put("radius", String.valueOf(new int[]{80000, 200000, 600000}[distance]));
-        m.then(attack[1], "true", wait);
-        m.then(wait, "then", order);
-        m.takeOverAttacks();
+        ordering(m, seconds, "order_nearest_enemy").values.put("radius",
+            String.valueOf(new int[]{80000, 200000, 600000}[distance]));
         return m.graph;
     }
 
     private static NodeGraph fromTheSide(int side, int width) {
         Make m = new Make();
-        var attack = m.whileAttacking();
-        var wait = m.at("cooldown", 3, 0);
-        wait.values.put("seconds", "20");
-        var order = m.at("order_units", 4, 0);
-        int offset = new int[]{30000, 80000, 150000}[width];
-        order.values.put(side < 2 ? "offset_x" : "offset_y", String.valueOf(side % 2 == 0 ? -offset : offset));
-        m.then(attack[1], "true", wait);
-        m.then(wait, "then", order);
-        m.takeOverAttacks();
+        var order = ordering(m, 20, "do_flank");
+        order.values.put("side", NodeCatalog.SIDES.get(side));
+        order.values.put("width", NodeCatalog.WIDTHS.get(width));
         return m.graph;
     }
 
     private static NodeGraph secondWave(int percent) {
         Make m = new Make();
-        var event = m.at("on_Mission_Initialize", 0, 0);
-        var attack = m.at("text_contains", 1, 1.4);
-        var chance = m.at("chance", 1, 2.8);
-        chance.values.put("percent", String.valueOf(percent));
-        var both = m.at("and", 2, 1.8);
-        var branch = m.at("branch", 3, 0);
-        var again = m.at("repeat_mission", 4, 0);
-        m.wire(event, "mission_type", attack, "text");
-        m.wire(attack, both, "a");
-        m.wire(chance, both, "b");
-        m.then(event, "then", branch);
-        m.wire(both, branch, "if");
-        m.then(branch, "true", again);
+        var when = m.at("on_Mission_Initialize", 0, 0);
+        var attack = m.at("if_mission", 1, 0);
+        var chance = m.at("if_check", 2, 0);
+        chance.values.put("what", "Chance %");
+        chance.values.put("value", String.valueOf(percent));
+        var again = m.at("repeat_mission", 3, 0);
+        // The check needs a mission event, which "planned" is.
+        m.then(when, "then", attack);
+        m.then(attack, "true", chance);
+        m.then(chance, "true", again);
         return m.graph;
     }
 
-    private static NodeGraph scale(String rule, int percent) {
-        Make m = new Make();
-        var current = m.at("current", 0, 0);
-        var scaled = m.at("multiply", 1, 0);
-        scaled.values.put("b", String.valueOf(percent / 100.0));
-        var out = m.at(rule, 2, 0);
-        m.wire(current, scaled, "a");
-        m.wire(scaled, out, "value");
-        return m.graph;
+    private static NodeGraph scale(String type, int percent) {
+        return rule(type, String.valueOf(percent), null, null);
     }
-
     public static List<Recipe> recipes() {
         List<Recipe> all = new ArrayList<>();
         all.add(new Recipe("Attack more often", "The computer plans more attacks than usual. 100 is normal, 200 is twice "
@@ -215,8 +165,8 @@ public final class EasyBuilder {
             a -> biggerGroups(a.get(0))));
         all.add(new Recipe("No air strikes, artillery or other mission type", "Stop the computer using one kind of "
             + "mission, for the first minutes or the whole match.", false,
-            List.of(Option.choice("Stop it using", "Air strikes", "Artillery", "Air reconnaissance", "Lane attacks",
-                "Objective attacks", "Supply"), Option.number("For this many minutes (0 = always)", 10, 0, 60)),
+            List.of(Option.choice("Stop it using", "Air strikes", "Artillery", "Air reconnaissance", "Attacks", "Defences",
+                "Supply"), Option.number("For this many minutes (0 = always)", 10, 0, 60)),
             a -> ban(BANNABLE[a.get(0)], a.get(1))));
         all.add(new Recipe("Give up on badly hurt attacks", "When an attack's units are badly damaged on average, the "
             + "computer calls it off and saves them.", true,
@@ -232,9 +182,9 @@ public final class EasyBuilder {
             + "like it.", true, List.of(Option.number("Chance, percent", 40, 5, 100)), a -> secondWave(a.get(0))));
         all.add(new Recipe("Tougher or weaker units", "Change how much damage every hit does. This affects your units "
             + "too. 50 means units last twice as long.", false,
-            List.of(Option.number("Damage, percent of normal", 50, 10, 300)), a -> scale("rule_damage", a.get(0))));
+            List.of(Option.number("Damage, percent of normal", 50, 10, 300)), a -> scale("simple_damage", a.get(0))));
         all.add(new Recipe("More careful routes", "The computer thinks risky ground is more costly to cross.", false,
-            List.of(Option.number("Caution, percent of normal", 200, 50, 500)), a -> scale("rule_path_cost", a.get(0))));
+            List.of(Option.number("Caution, percent of normal", 200, 50, 500)), a -> scale("simple_caution", a.get(0))));
         return all;
     }
 

@@ -66,6 +66,7 @@ public final class ModLibrary {
             Path settings = dll.resolveSibling(nameOf(dll) + ".ini");
             if (Files.isRegularFile(settings)) files.add(settings);
         }
+        for (Path file : files) Integrity.file(file);
         Path temporary = zip.resolveSibling(zip.getFileName() + ".tmp");
         try {
             java.util.Set<String> seen = new java.util.HashSet<>();
@@ -78,8 +79,8 @@ public final class ModLibrary {
                 }
                 if (seen.add("how to install.txt")) {
                     out.putNextEntry(new ZipEntry("HOW TO INSTALL.txt"));
-                    out.write(("In WARNO UltiMod: Node Editor > Share mods > Import a shared mod, pick this zip,\r\n"
-                        + "then Play with mods. Single player only.\r\n"
+                    out.write(("In WARNO UltiMod: Node Editor > Import, pick this zip, press Add to game,\r\n"
+                        + "then start WARNO from Steam. Behavior mods are single player only.\r\n"
                         + "https://github.com/Samy109/WARNOUltiMod/releases/latest\r\n"
                         + (dlls.isEmpty() ? "" : "This contains code: only install it if you trust the sender.\r\n"))
                         .getBytes(StandardCharsets.UTF_8));
@@ -102,8 +103,22 @@ public final class ModLibrary {
         }
     }
 
-    /** Takes a .zip, a .dll or a .wmlgraph. Folders inside a zip are ignored: only file names are used. */
+    /** Where imported data rules go; set while an import runs. */
+    private com.warnomodmaker.rules.RuleStore ruleStore;
+
+    public Imported importFile(Path file, GraphStore graphs, com.warnomodmaker.rules.RuleStore rules) throws IOException {
+        ruleStore = rules;
+        try {
+            return importFile(file, graphs);
+        } finally {
+            ruleStore = null;
+        }
+    }
+
+    /** Takes a .zip, a .dll, a .wmlgraph or a .wmlrules. Folders inside a zip are ignored: only file names are used. */
     public Imported importFile(Path file, GraphStore graphs) throws IOException {
+        // Everything is checked before anything is written.
+        Integrity.file(file);
         Imported result = new Imported(new ArrayList<>(), new ArrayList<>());
         String name = file.getFileName().toString();
         if (!name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
@@ -119,7 +134,7 @@ public final class ModLibrary {
                 if (entry.isDirectory() || entry.getSize() > MAX_BYTES) continue;
                 String path = entry.getName().replace('\\', '/');
                 String simple = path.substring(path.lastIndexOf('/') + 1);
-                if (!simple.matches("(?i).+\\.(dll|ini|wmlgraph)")) continue;
+                if (!simple.matches("(?i).+\\.(dll|ini|wmlgraph|wmlrules)")) continue;
                 try (InputStream in = zip.getInputStream(entry)) {
                     byte[] data = in.readNBytes((int) MAX_BYTES + 1);
                     if (data.length > MAX_BYTES)
@@ -137,6 +152,13 @@ public final class ModLibrary {
             NodeGraph graph = NodeGraph.read(new String(bytes, StandardCharsets.UTF_8));
             graphs.save(graphs.fileFor(graph.name), graph);
             result.graphs().add(graph.name);
+            return;
+        }
+        if (lower.endsWith(".wmlrules")) {
+            if (ruleStore == null) return;
+            var rule = com.warnomodmaker.rules.DataRule.read(new String(bytes, StandardCharsets.UTF_8));
+            ruleStore.add(rule);
+            result.graphs().add(rule.name + " (data rule)");
             return;
         }
         // The loader and the graph runner come with UltiMod; a mod may not replace them.

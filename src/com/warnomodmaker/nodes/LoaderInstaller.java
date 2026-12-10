@@ -135,6 +135,13 @@ public final class LoaderInstaller {
         if (library != null) installMods(wml, library);
     }
 
+    /** Installs for playing from Steam: it stays until {@link #uninstall}. */
+    public void addToGame(Path warno, List<Path> graphs) throws IOException {
+        install(warno, graphs);
+        Files.deleteIfExists(warno.resolve("wml").resolve(SESSION));
+        if (record != null) Files.deleteIfExists(record);
+    }
+
     /** Copies imported mods in, takes out ones removed since, and adds a new mod's settings to wml.ini. */
     private static void installMods(Path wml, ModLibrary library) throws IOException {
         Path manifest = wml.resolve("ultimod-mods.txt");
@@ -145,6 +152,7 @@ public final class LoaderInstaller {
         Path ini = wml.resolve("wml.ini");
         String settings = Files.readString(ini, StandardCharsets.ISO_8859_1);
         for (Path dll : library.codeMods()) {
+            Integrity.code(dll.getFileName().toString(), Files.readAllBytes(dll));
             Files.copy(dll, wml.resolve("mods").resolve(dll.getFileName()), StandardCopyOption.REPLACE_EXISTING);
             String section = ModLibrary.settingsSection(dll);
             String header = "\n[" + ModLibrary.nameOf(dll).toLowerCase(java.util.Locale.ROOT) + "]";

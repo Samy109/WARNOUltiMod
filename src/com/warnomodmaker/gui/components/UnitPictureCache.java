@@ -31,6 +31,8 @@ public final class UnitPictureCache {
     private static volatile UnitPictures pictures;
     private static volatile boolean indexing;
     private static volatile String unavailable;
+    /** Units that borrow another unit's picture, as the game's own texture list has it. */
+    private static volatile Map<String, String> borrowed = Map.of();
     private static final Map<String, ImageIcon> scaled = new HashMap<>();
     private static final Set<String> pending = new HashSet<>();
     private static final List<Runnable> waitingForIndex = new ArrayList<>();
@@ -104,6 +106,8 @@ public final class UnitPictureCache {
             ImageIcon result = null;
             try {
                 BufferedImage image = index.picture(key);
+                if (image == null) image = index.picture(borrowed.get(key.replace("'", "").replace("\"", "").trim()
+                    .replaceFirst("^Descriptor_Unit_", "Texture_Button_Unit_")));
                 if (image != null) result = new ImageIcon(scale(image, width, height));
             } catch (RuntimeException e) {
                 // A picture that can't be decoded is shown as missing.
@@ -141,7 +145,10 @@ public final class UnitPictureCache {
                 else {
                     UnitPictures loaded = UnitPictures.load(paths.warnoRoot);
                     if (loaded.size() == 0) unavailable = "No unit pictures were found in WARNO's data.";
-                    else pictures = loaded;
+                    else {
+                        borrowed = readBorrowed(paths.warnoRoot);
+                        pictures = loaded;
+                    }
                 }
             } catch (RuntimeException e) {
                 unavailable = "Unit pictures couldn't be read: " + e.getMessage();
@@ -153,6 +160,20 @@ public final class UnitPictureCache {
             }
             for (Runnable callback : callbacks) SwingUtilities.invokeLater(callback);
         });
+    }
+
+    private static Map<String, String> readBorrowed(java.nio.file.Path warno) {
+        Map<String, String> found = new HashMap<>();
+        try {
+            String text = com.warnomodmaker.rules.DataModBuilder.vanilla(warno,
+                "GameData/Generated/UserInterface/Textures/ButtonTexturesUnites.ndf");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "\\(\"(Texture_Button_Unit_[^\"]+)\"[^\"]*?FileName\\s*=\\s*\"[^\"]*/([^/\"]+)\\.png\"").matcher(text);
+            while (m.find()) found.put(m.group(1), m.group(2));
+        } catch (java.io.IOException e) {
+            // Without the mod tools a few units show no picture.
+        }
+        return found;
     }
 
     private static Image scale(BufferedImage image, int width, int height) {

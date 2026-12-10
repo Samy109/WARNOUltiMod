@@ -63,6 +63,16 @@ public final class NodeCatalog {
     public static final List<String> KINDS = List.of("Infantry", "Armoured", "Vehicle", "Helicopter", "Plane",
         "Supply", "Command");
 
+    public static final List<String> CHECKS = List.of("Enemies nearby", "Enemies at the target", "Mission health %",
+        "Units in the mission", "Minutes into the match", "Distance to target", "Chance %");
+    public static final List<String> COMPARES = List.of("more than", "less than");
+    public static final List<String> MISSION_WORDS = List.of("Any mission", "An attack", "A defence", "An air strike",
+        "Artillery", "Air reconnaissance", "Supply", "Capturing a point");
+    public static final List<String> SIDES = List.of("West", "East", "South", "North");
+    public static final List<String> WIDTHS = List.of("Narrow", "Medium", "Wide");
+
+    public static final String WHEN = "1. When", IF = "2. If", DO = "3. Do", GAME = "4. Game rules";
+
     /** A data socket. {@code fallback} is the value a new node has while nothing is wired to the input. */
     public record Port(String name, String label, PortType type, String fallback) {
     }
@@ -144,6 +154,54 @@ public final class NodeCatalog {
         flowAndActions();
         conditionsAndMaths();
         events();
+        plain();
+    }
+
+    private static Param choice(String name, String label, String initial) {
+        return new Param(name, label, ParamKind.TEXT, initial);
+    }
+
+    private static void plainRule(String id, String title, String help, Port input, Param... params) {
+        put(new NodeType(id, title, GAME, help, Kind.RULE, List.of(input), List.of(), List.of(), 0, 0, List.of(params)));
+    }
+
+    /** The When / If / Do nodes: each is a whole thought, with its choices written on it. */
+    private static void plain() {
+        step("if_check", "IF something is true", IF, Kind.FLOW, STATE,
+            "Asks one question about the mission and goes on along true or false. \"Nearby\" means close to the units; "
+                + "enemies count only if the computer can see them.", List.of("true", "false"),
+            List.of(choice("what", "Check", "Enemies nearby"), choice("compare", "Is", "more than")),
+            number("value", "Number", "5"));
+        step("if_mission", "IF the mission is", IF, Kind.FLOW, MISSION_TYPE, "Goes on along true for that kind of mission.",
+            List.of("true", "false"), List.of(choice("type", "Kind", "An attack")));
+        step("do_flank", "DO attack from the side", DO, Kind.ACTION, STATE,
+            "Sends the mission's units beside its target. Add \"Let me give attacks orders\" and put a wait before this.",
+            List.of("then"), List.of(choice("side", "Side", "West"), choice("width", "How wide", "Medium")));
+        plainRule("simple_more_attacks", "More (or fewer) attacks", "100 is normal; 200 asks for twice as many.",
+            number("value", "Percent", "150"));
+        plainRule("simple_wait_for", "Attack only in strength", "A new attack waits until it has this many units.",
+            number("value", "Units", "6"));
+        plainRule("simple_ban", "Ban a mission type", "The computer creates none of these. 0 minutes means the whole match.",
+            number("value", "Minutes", "10"), choice("type", "Ban", "An air strike"));
+        plainRule("simple_damage", "Damage dealt", "Every hit, yours included. 50 is half.",
+            number("value", "Percent", "50"));
+        plainRule("simple_caution", "Route caution", "How much the computer avoids risky ground. 100 is normal.",
+            number("value", "Percent", "200"));
+        plainRule("simple_command", "Let me give attacks orders",
+            "Needed for the order and side-attack nodes: the game stops ordering attack units itself.",
+            bool("when", "On", "true"));
+        move(WHEN, "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize");
+        move(IF, "cooldown", "do_once");
+        move(DO, "cancel_mission", "order_nearest_enemy", "repeat_mission", "log_text");
+    }
+
+    private static void move(String category, String... ids) {
+        for (String id : ids) {
+            NodeType t = TYPES.get(id);
+            if (t != null)
+                TYPES.put(id, new NodeType(t.id(), t.title(), category, t.help(), t.kind(), t.inputs(), t.outputs(),
+                    t.execOut(), t.needs(), t.offers(), t.params()));
+        }
     }
 
     private static void rules() {

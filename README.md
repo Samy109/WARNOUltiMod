@@ -1,11 +1,14 @@
 # WARNO Mod Maker (UltiMod)
 
-A Windows tool for WARNO modders with four workspaces. **[Download the latest release](https://github.com/Samy109/WARNOUltiMod/releases/latest)**; Java is included.
+A Windows tool for WARNO modders with five workspaces. **[Download the latest release](https://github.com/Samy109/WARNOUltiMod/releases/latest)**; Java is included.
 
 - **Editor** — open WARNO's NDF files and edit units, weapons, ammunition and more, one value at a time or in bulk. Units show their in-game picture.
 - **Combine** — merge any installed WARNO mods into one mod that loads in the current game, including mods made for older WARNO versions.
 - **Map Editor** — rebuild any skirmish map in Conquest or Destruction, and change its lobby name, players, times of day and zone points, as a mod.
+- **Behavior Editor** — change what units and weapons cost, how tough they are and how far they shoot, in plain choices, as a normal WARNO mod. [Guide](docs/BEHAVIOR.md).
 - **Node Editor** — change how the computer opponent and some game rules behave, or give its attacks your own orders, by wiring boxes together. No code. Single player. [Guide](docs/NODES.md).
+
+![The Behavior Editor showing what a price change does to each tank](docs/screenshots/behavior.png)
 
 ![The Node Editor with an example graph that abandons broken attacks](docs/screenshots/nodes.png)
 
@@ -21,18 +24,33 @@ Get `WARNO-Mod-Maker.zip` from the [latest release](https://github.com/Samy109/W
 
 ---
 
+## Behavior Editor
+
+Pick which units or weapons, what to change and by how much, then press **Add to game** and start WARNO from Steam. [Full guide](docs/BEHAVIOR.md).
+
+- **Ready-made rules** sorted by unit type and weapon type, with a search box.
+- **See it first**: every affected unit with its picture and the old and new value.
+- **Show details** for your own conditions, any game value and several changes at once.
+- Builds a mod of its own with WARNO's tools. Your other mods and the game's files are not edited.
+
+---
+
 ## Node Editor
 
-Build a behaviour mod by wiring nodes, then press **Play with mods**. [Full guide](docs/NODES.md).
+Build a match behaviour mod from **When**, **If** and **Do** nodes, press **Add to game**, and start WARNO from Steam. [Full guide](docs/NODES.md).
 
-- **Make a mod the easy way**: pick a goal, set a number, play. No wiring.
-- **164 nodes** for when you want more (common ones shown first): rules that change what the game decides, an event for each of 84 game hooks, flow control, variables, conditions and maths.
-- **Change the computer's tempo**: how many missions it runs, when it plans and launches, which types it may use.
+- **Ready-made** mods and an **Easy builder** if you would rather not wire anything.
+- **Show every node** for rules, events for 84 game hooks, variables, conditions and maths.
 - **Missions of your own** (experimental): take over an attack, order its units, react to distance, health and enemies the computer can see.
-- **Ready-made examples**, a plain-English description of each graph, and a list of anything left to fix.
-- **Play with mods** puts the mod loader into the game folder, starts WARNO and removes the loader when you quit.
+- **Remove from game** takes the mod loader out again.
 
 Single player only, and new: expect bugs. The loader is [WarnoModLoader](https://github.com/Samy109/WarnoModLoader), which can also run C++ mods. Some antivirus tools flag loaders of this kind.
+
+## Sharing
+
+The Editor has **Import profile** and **Export profile**. The Behavior and Node editors have **Import** and **Export**.
+
+Imported and exported mod files are checked. Programs, scripts, disguised or packed libraries, and code mods that reach the network, start programs or touch your accounts are refused, and Windows Defender is asked as well. This lowers the risk; it cannot promise a file is safe, so only import code mods from people you trust.
 
 ---
 
@@ -146,7 +164,8 @@ build.bat
 | `src/com/warnomodmaker/model`, `parser` | NDF text model, parser and writer used by the editor |
 | `src/com/warnomodmaker/combine` | Combine engine: mod scanning, planning, merging, version migration, WARNO SDK and validation |
 | `src/com/warnomodmaker/combine/ndf` | Compiled NDF database reader, writer and merger; unit picture atlases |
-| `src/com/warnomodmaker/nodes`, `gui/nodes` | Node Editor: graph model, node list, loader install |
+| `src/com/warnomodmaker/rules` | Behavior Editor: rules, ready-made list, mod builder |
+| `src/com/warnomodmaker/nodes`, `gui/nodes` | Node Editor: graph model, node list, loader install; both editors' screens |
 | `resources/wml` | The mod loader built from [WarnoModLoader](https://github.com/Samy109/WarnoModLoader), bundled into the app |
 | `src/test/java` | Tests |
 
@@ -155,7 +174,7 @@ build.bat
 ## Troubleshooting
 
 - **WARNO isn't found** — choose the WARNO folder (the one with `WARNO.exe`) with the folder button in Combine or Map Editor.
-- **A graph does nothing** — check it is ticked and the panel says **Ready to play**, then read **Game log** after a match against the computer.
+- **A graph does nothing** — check it is ticked, the panel says **Ready to play** and you pressed **Add to game**, then read **Game log** after a match against the computer.
 - **No unit pictures** — the Editor finds WARNO through Steam; pictures appear for units whose `ButtonTexture` WARNO has a picture for.
 - **A map build stops with a WARNO error dialog** — WARNO shows it even when running in the background. Click OK; the log says which step failed. Scenarios of your own in `Saved Games\EugenSystems\WARNO\Scenario` are generated too, so a broken one there stops the build.
 - **A build fails with a WARNO error** — the log names the database and the mod involved; the previous output is restored automatically.

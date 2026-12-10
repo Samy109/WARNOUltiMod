@@ -2,6 +2,7 @@ package com.warnomodmaker.gui;
 
 import com.warnomodmaker.gui.combine.CombinePanel;
 import com.warnomodmaker.gui.maps.MapModePanel;
+import com.warnomodmaker.gui.nodes.BehaviorPanel;
 import com.warnomodmaker.gui.nodes.NodesPanel;
 import com.warnomodmaker.gui.theme.WarnoTheme;
 import com.warnomodmaker.gui.components.StatusBar;
@@ -45,6 +46,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
     private final CombinePanel combinePanel = new CombinePanel();
     private final MapModePanel mapModePanel = new MapModePanel();
+    private final BehaviorPanel behaviorPanel = new BehaviorPanel();
     private final NodesPanel nodesPanel = new NodesPanel();
     private JMenuBar menuBar;
     private StatusBar statusBar;
@@ -236,6 +238,17 @@ public class MainWindow extends JFrame implements FileLoader {
 
         menuBar.add(helpMenu);
 
+        // The profile actions in plain sight; they open the same dialogs as the Profile menu.
+        JButton importProfile = new JButton("Import profile");
+        importProfile.addActionListener(this::loadProfile);
+        JButton exportProfile = new JButton("Export profile");
+        exportProfile.addActionListener(this::saveProfile);
+        menuBar.add(Box.createHorizontalGlue());
+        menuBar.add(importProfile);
+        menuBar.add(Box.createHorizontalStrut(6));
+        menuBar.add(exportProfile);
+        menuBar.add(Box.createHorizontalStrut(8));
+
         setJMenuBar(menuBar);
     }
 
@@ -285,6 +298,7 @@ public class MainWindow extends JFrame implements FileLoader {
         cards.add(editor, "Editor");
         cards.add(combinePanel, "Combine");
         cards.add(mapModePanel, "Map Editor");
+        cards.add(behaviorPanel, "Behavior Editor");
         cards.add(nodesPanel, "Node Editor");
 
         JPanel rail = new JPanel();
@@ -292,12 +306,12 @@ public class MainWindow extends JFrame implements FileLoader {
         rail.setBackground(WarnoTheme.SIDEBAR);
         rail.setBorder(WarnoTheme.pad(12, 6, 12, 6));
         ButtonGroup navigation = new ButtonGroup();
-        for (String name : new String[]{"Editor", "Combine", "Map Editor", "Node Editor"}) {
+        for (String name : new String[]{"Editor", "Combine", "Map Editor", "Behavior Editor", "Node Editor"}) {
             boolean isEditor = name.equals("Editor");
             JToggleButton button = new JToggleButton(name, isEditor);
             button.setMargin(new Insets(2, 4, 2, 4));
-            button.setPreferredSize(new Dimension(108, 36));      // wide enough for "Node Editor"
-            button.setMaximumSize(new Dimension(108, 36));
+            button.setPreferredSize(new Dimension(124, 36));      // wide enough for "Behavior Editor"
+            button.setMaximumSize(new Dimension(124, 36));
             navigation.add(button);
             rail.add(button);
             rail.add(Box.createVerticalStrut(6));
@@ -306,6 +320,7 @@ public class MainWindow extends JFrame implements FileLoader {
                 menuBar.setVisible(isEditor);
                 if (name.equals("Combine")) combinePanel.activate();
                 if (name.equals("Map Editor")) mapModePanel.activate();
+                if (name.equals("Behavior Editor")) behaviorPanel.activate();
                 if (name.equals("Node Editor")) nodesPanel.activate();
             });
         }
@@ -947,6 +962,11 @@ public class MainWindow extends JFrame implements FileLoader {
             if (choice == JOptionPane.YES_OPTION) combinePanel.requestCancel();
             return;
         }
+        if (behaviorPanel.isBusy()) {
+            JOptionPane.showMessageDialog(this, "WARNO is still building your rules. Wait for it to finish.",
+                "Behavior Editor", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         if (nodesPanel.isBusy()) {
             int choice = JOptionPane.showConfirmDialog(this,
                 "WARNO is being played with mods. If you close now, the mod loader stays in the game folder\n"
@@ -995,6 +1015,7 @@ public class MainWindow extends JFrame implements FileLoader {
 
         combinePanel.shutdown();
         mapModePanel.shutdown();
+        behaviorPanel.shutdown();
         nodesPanel.shutdown();
         dispose();
         System.exit(0);

@@ -254,8 +254,29 @@ public final class GraphCanvas extends JComponent {
         return (type.execIn() ? 1 : 0) + type.inputs().size() + type.params().size();
     }
 
+    /** Data pins on the When nodes: shown for advanced work, or when a graph already uses them. */
+    private static boolean showEventData;
+    private boolean advanced;
+
+    void setAdvanced(boolean on) {
+        advanced = on;
+        repaint();
+    }
+
+    private void updateEventData() {
+        showEventData = advanced || graph.links().stream().anyMatch(link -> {
+            NodeGraph.Node from = graph.node(link.from());
+            return from != null && from.type.category().equals(NodeCatalog.WHEN)
+                && from.type.outputs().stream().anyMatch(p -> p.name().equals(link.output()));
+        });
+    }
+
+    private static java.util.List<NodeCatalog.Port> outputs(NodeType type) {
+        return !showEventData && type.category().equals(NodeCatalog.WHEN) ? java.util.List.of() : type.outputs();
+    }
+
     private static int rows(NodeType type) {
-        return Math.max(1, Math.max(leftRows(type), type.execOut().size() + type.outputs().size()));
+        return Math.max(1, Math.max(leftRows(type), type.execOut().size() + outputs(type).size()));
     }
 
     private static int height(NodeType type) {
@@ -293,7 +314,7 @@ public final class GraphCanvas extends JComponent {
         if (node.type.execIn()) pins.add(new Pin(node.id, Side.EXEC_IN, NodeGraph.EXEC));
         node.type.inputs().forEach(p -> pins.add(new Pin(node.id, Side.DATA_IN, p.name())));
         node.type.execOut().forEach(o -> pins.add(new Pin(node.id, Side.EXEC_OUT, o)));
-        node.type.outputs().forEach(p -> pins.add(new Pin(node.id, Side.DATA_OUT, p.name())));
+        outputs(node.type).forEach(p -> pins.add(new Pin(node.id, Side.DATA_OUT, p.name())));
         return pins;
     }
 
@@ -305,7 +326,7 @@ public final class GraphCanvas extends JComponent {
 
     private static Rectangle2D paramBox(NodeGraph.Node node, int param) {
         int row = (node.type.execIn() ? 1 : 0) + node.type.inputs().size() + param;
-        double width = node.type.outputs().isEmpty() ? WIDTH - 20 : WIDTH - 60;
+        double width = outputs(node.type).isEmpty() ? WIDTH - 20 : WIDTH - 60;
         return new Rectangle2D.Double(node.x + 10, rowY(node, row) - 9, width, 19);
     }
 
@@ -351,6 +372,7 @@ public final class GraphCanvas extends JComponent {
 
     @Override
     protected void paintComponent(Graphics graphics) {
+        updateEventData();
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -662,6 +684,11 @@ public final class GraphCanvas extends JComponent {
     /** Names worth offering for a text value: mission types, states and effects, as fits. */
     static List<String> choicesFor(NodeGraph.Node node, String key) {
         if (key.equals("kind")) return NodeCatalog.KINDS;
+        if (key.equals("what")) return NodeCatalog.CHECKS;
+        if (key.equals("compare")) return NodeCatalog.COMPARES;
+        if (key.equals("type")) return NodeCatalog.MISSION_WORDS;
+        if (key.equals("side")) return NodeCatalog.SIDES;
+        if (key.equals("width")) return NodeCatalog.WIDTHS;
         if (node.type.id().equals("order_kind") && key.equals("order")) return NodeCatalog.ORDERS;
         if ((node.type.id().equals("order_units") || node.type.id().equals("order_nearest_enemy"))
             && key.equals("order")) return NodeCatalog.ORDERS;

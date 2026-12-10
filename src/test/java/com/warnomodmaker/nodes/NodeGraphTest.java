@@ -304,8 +304,31 @@ public final class NodeGraphTest {
             for (String[] entry : new String[][]{{"My/mine.dll", "code"}, {"My/mine.ini", "[mine]\r\nenabled=1\r\n"},
                 {"../XINPUT9_1_0.dll", "nope"}, {"My/a.wmlgraph", GraphTemplates.all().get("More attacks").get().write()}}) {
                 zip.putNextEntry(new java.util.zip.ZipEntry(entry[0]));
-                zip.write(entry[1].getBytes(StandardCharsets.UTF_8));
+                // A library has to be a real one now; the bundled graph runner serves as the shared mod.
+                if (entry[0].endsWith(".dll")) {
+                    try (var in = NodeGraphTest.class.getResourceAsStream("/wml/graphs.dll")) {
+                        zip.write(in.readAllBytes());
+                    }
+                } else {
+                    zip.write(entry[1].getBytes(StandardCharsets.UTF_8));
+                }
             }
+        }
+        // programs, disguised programs and unreadable libraries are refused before anything is written
+        for (String bad : new String[]{"setup.exe", "run.bat", "mine.dll"}) {
+            Path nasty = game.resolveSibling("nasty.zip");
+            try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(nasty))) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(bad));
+                zip.write("code".getBytes(StandardCharsets.UTF_8));
+            }
+            ModLibrary untouched = new ModLibrary(game.resolveSibling("refused"));
+            boolean refused = false;
+            try {
+                untouched.importFile(nasty, new GraphStore(game.resolveSibling("refused-graphs")));
+            } catch (Integrity.Refused e) {
+                refused = true;
+            }
+            check(refused && untouched.codeMods().isEmpty(), bad + " is refused");
         }
         ModLibrary library = new ModLibrary(game.resolveSibling("library"));
         var got = library.importFile(shared, new GraphStore(game.resolveSibling("imported")));
