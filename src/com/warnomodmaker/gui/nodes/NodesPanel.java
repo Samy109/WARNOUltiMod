@@ -8,6 +8,7 @@ import com.warnomodmaker.nodes.GraphStore;
 import com.warnomodmaker.nodes.GraphTemplates;
 import com.warnomodmaker.nodes.LoaderInstaller;
 import com.warnomodmaker.nodes.ModLibrary;
+import com.warnomodmaker.nodes.EasyBuilder;
 import com.warnomodmaker.nodes.NodeCatalog;
 import com.warnomodmaker.nodes.NodeCatalog.NodeType;
 import com.warnomodmaker.nodes.NodeGraph;
@@ -95,9 +96,72 @@ public final class NodesPanel extends JPanel {
         started = true;
         locate();
         refreshList(null);
-        if (graphModel.isEmpty()) newGraph("My first graph", GraphTemplates.all().get("Mass before attacking").get());
-        else graphList.setSelectedIndex(0);
+        if (graphModel.isEmpty()) {
+            SwingUtilities.invokeLater(() -> {
+                showEasyBuilder();
+                if (graphModel.isEmpty()) newGraph("My first graph", new NodeGraph());
+            });
+        } else graphList.setSelectedIndex(0);
         SwingUtilities.invokeLater(canvas::frameAll);
+    }
+
+    /** Pick a goal, answer a question or two, and get a working graph. */
+    private void showEasyBuilder() {
+        java.util.List<EasyBuilder.Recipe> recipes = EasyBuilder.recipes();
+        JList<String> list = new JList<>(recipes.stream()
+            .map(r -> r.title() + (r.experimental() ? "  (experimental)" : "")).toArray(String[]::new));
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        list.setFixedCellHeight(30);
+        JPanel right = new JPanel();
+        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
+        right.setBorder(WarnoTheme.pad(0, 14, 0, 0));
+        java.util.List<java.util.function.IntSupplier> answers = new ArrayList<>();
+        list.addListSelectionListener(e -> {
+            EasyBuilder.Recipe recipe = recipes.get(Math.max(0, list.getSelectedIndex()));
+            right.removeAll();
+            answers.clear();
+            JLabel about = new JLabel("<html><div style=\"width:260px\">" + recipe.description() + "</div></html>");
+            about.setAlignmentX(Component.LEFT_ALIGNMENT);
+            right.add(about);
+            for (EasyBuilder.Option option : recipe.options()) {
+                right.add(Box.createVerticalStrut(14));
+                JLabel label = new JLabel(option.label());
+                label.setAlignmentX(Component.LEFT_ALIGNMENT);
+                right.add(label);
+                right.add(Box.createVerticalStrut(4));
+                JComponent field;
+                if (option.choices().isEmpty()) {
+                    JSpinner spinner = new JSpinner(
+                        new SpinnerNumberModel(option.value(), option.min(), option.max(), 1));
+                    answers.add(() -> (Integer) spinner.getValue());
+                    field = spinner;
+                } else {
+                    JComboBox<String> box = new JComboBox<>(option.choices().toArray(String[]::new));
+                    answers.add(box::getSelectedIndex);
+                    field = box;
+                }
+                field.setAlignmentX(Component.LEFT_ALIGNMENT);
+                field.setMaximumSize(new Dimension(240, 30));
+                right.add(field);
+            }
+            right.add(Box.createVerticalGlue());
+            right.revalidate();
+            right.repaint();
+        });
+        list.setSelectedIndex(0);
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel("What do you want to change?"), BorderLayout.NORTH);
+        panel.add(new JScrollPane(list), BorderLayout.WEST);
+        panel.add(right, BorderLayout.CENTER);
+        panel.setPreferredSize(new Dimension(640, 320));
+        Object[] buttons = {"Make this mod", "Cancel"};
+        if (JOptionPane.showOptionDialog(this, panel, "Make a mod the easy way", JOptionPane.DEFAULT_OPTION,
+            JOptionPane.PLAIN_MESSAGE, null, buttons, buttons[0]) != 0) return;
+        EasyBuilder.Recipe recipe = recipes.get(Math.max(0, list.getSelectedIndex()));
+        java.util.List<Integer> values = answers.stream().map(java.util.function.IntSupplier::getAsInt).toList();
+        newGraph(recipe.title(), recipe.build().apply(values));
+        SwingUtilities.invokeLater(canvas::frameAll);
+        status.setText("Made \"" + recipe.title() + "\". It is ticked: press Play with mods to try it.");
     }
 
     /** At start-up: take out a loader that an interrupted play session left in the game. */
@@ -188,7 +252,15 @@ public final class NodesPanel extends JPanel {
         graphs.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
         put(top, graphs, 6);
 
+        JButton easy = WarnoTheme.button("Make a mod the easy way", ICON_ADD);
+        easy.setBackground(WarnoTheme.ACCENT);
+        easy.setForeground(WarnoTheme.ACCENT_TEXT);
+        easy.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        easy.addActionListener(e -> showEasyBuilder());
+        put(top, easy, 6);
+
         JButton share = WarnoTheme.button("Share mods", (char) 0);
+        share.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         share.addActionListener(e -> showImportMenu(share));
         put(top, share, 6);
 
@@ -220,11 +292,14 @@ public final class NodesPanel extends JPanel {
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         put(top, buttons, 14);
 
-        put(top, WarnoTheme.sectionLabel("All nodes (" + NodeCatalog.all().size() + ")"), 6);
+        put(top, WarnoTheme.sectionLabel("Nodes (" + NodeCatalog.all().size() + ")"), 6);
         WarnoTheme.placeholder(search, "Search, e.g. attack, damage, variable");
         search.getDocument().addDocumentListener(new GraphCanvas.OnChange(this::fillPalette));
+        everyNode.setOpaque(false);
+        everyNode.addActionListener(e -> fillPalette());
         search.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         put(top, search, 0);
+        put(top, everyNode, 4);
         sidebar.add(top, BorderLayout.NORTH);
 
         palette.setRootVisible(false);
@@ -267,18 +342,29 @@ public final class NodesPanel extends JPanel {
         return value instanceof NodeType type ? type : null;
     }
 
+    /** The nodes most mods need; the rest appear with "Show every node" or in a search. */
+    private static final java.util.Set<String> COMMON = java.util.Set.of(
+        "rule_mission_count", "rule_hold_launch", "rule_block_mission", "rule_damage", "rule_path_cost",
+        "rule_take_over", "mission_type", "units", "current", "match_seconds", "chance", "mission_health",
+        "mission_distance", "enemies_near", "number", "text_contains", "text_is", "greater", "less", "and", "or", "not",
+        "multiply", "branch", "cooldown", "do_once", "cancel_mission", "order_units", "order_nearest_enemy",
+        "repeat_mission", "log_text", "on_Mission_UpdateRunning", "on_Mission_Launch", "on_Mission_Initialize");
+
+    private final JCheckBox everyNode = new JCheckBox("Show every node (advanced)");
+
     private void fillPalette() {
         String query = search.getText().trim();
         Map<String, DefaultMutableTreeNode> categories = new LinkedHashMap<>();
         for (NodeType type : NodeCatalog.all())
-            if (GraphCanvas.matches(type, query))
+            if (GraphCanvas.matches(type, query)
+                && (everyNode.isSelected() || !query.isEmpty() || COMMON.contains(type.id())))
                 categories.computeIfAbsent(type.category(), DefaultMutableTreeNode::new).add(new DefaultMutableTreeNode(type));
         DefaultMutableTreeNode root = new DefaultMutableTreeNode();
         categories.values().forEach(root::add);
         palette.setModel(new DefaultTreeModel(root));
         for (int i = 0; i < root.getChildCount(); i++) {
             DefaultMutableTreeNode category = (DefaultMutableTreeNode) root.getChildAt(i);
-            if (!query.isEmpty() || category.toString().equals(NodeCatalog.RULES))
+            if (!query.isEmpty() || !everyNode.isSelected() || category.toString().equals(NodeCatalog.RULES))
                 palette.expandPath(new TreePath(category.getPath()));
         }
     }

@@ -763,7 +763,14 @@ public class LineBasedWriter {
      * Replace a value in a specific line while preserving formatting
      */
     private boolean replaceValueInLine(int lineNumber, String propertyPath, String oldValue, String newValue) {
+        // Build on earlier edits of the same line, so two changes to one line both survive.
         String originalLine = lineTracker.getCurrentLine(lineNumber);
+        String untouched = lineTracker.getOriginalLine(lineNumber);
+        if (!originalLine.equals(untouched) && !originalLine.contains(cleanValue(oldValue))) {
+            // This change is already in the line (it was applied before), or the line was rebuilt.
+            if (originalLine.contains(cleanValue(newValue))) return true;
+            originalLine = untouched;
+        }
 
         if (originalLine.isEmpty()) {
             return false;

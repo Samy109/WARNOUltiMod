@@ -324,6 +324,20 @@ public final class NodeGraphTest {
         check(!Files.exists(game.resolve("wml/mods/mine.dll")), "removed mod taken out again");
         idle.uninstall(game);
 
+        // every easy recipe, at its defaults and at the ends of its ranges, makes a finished graph
+        GraphStore easy = new GraphStore(game.resolveSibling("easy"));
+        for (EasyBuilder.Recipe recipe : EasyBuilder.recipes())
+            for (int end = 0; end < 3; end++) {
+                int which = end;
+                var answers = recipe.options().stream()
+                    .map(o -> which == 0 ? o.value() : which == 1 ? o.min() : o.max()).toList();
+                NodeGraph made = recipe.build().apply(answers);
+                made.name = recipe.title();
+                check(made.problems().isEmpty(), recipe.title() + " is a finished graph: " + made.problems());
+                easy.save(easy.fileFor(made.name), made);
+            }
+        graphs.addAll(easy.list());
+
         // UltiMod closed while the game runs: the loader stays until the next start with WARNO closed
         Path record = game.resolveSibling("playing.txt");
         boolean[] open = {false};

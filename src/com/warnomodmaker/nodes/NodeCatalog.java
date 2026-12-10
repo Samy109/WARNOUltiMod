@@ -35,15 +35,15 @@ public final class NodeCatalog {
     public static final int CURRENT = 1, MISSION_TYPE = 2, UNITS = 4, FIRST_LAUNCH = 8,
         PLAYER = 16, STATE = 32, GAME_LANE = 64, EFFECT_TYPE = 128;
 
-    public static final String RULES = "Rules: what changes";
-    public static final String FACTS = "Facts";
-    public static final String VALUES = "Values";
-    public static final String VARIABLES = "Variables";
-    public static final String FLOW = "Flow";
-    public static final String ACTIONS = "Actions";
-    public static final String CONDITIONS = "Conditions";
+    public static final String RULES = "Change a game decision";
+    public static final String FACTS = "Information";
+    public static final String VALUES = "Fixed values";
+    public static final String VARIABLES = "Memory";
+    public static final String FLOW = "Timing and choices";
+    public static final String ACTIONS = "Do something";
+    public static final String CONDITIONS = "Compare";
     public static final String MATHS = "Maths";
-    public static final String EVENTS = "Events: ";
+    public static final String EVENTS = "When this happens: ";
 
     public static final List<String> MISSION_TYPES = List.of("CorridorAttack", "ObjectiveAttack", "CorridorDefense",
         "Defense", "CaptureCommandZone", "AirStrike", "Artillery", "AirReco", "Supply", "ProduceBuilding");
@@ -150,7 +150,7 @@ public final class NodeCatalog {
         rule("rule_mission_count", "How many missions", CURRENT | MISSION_TYPE | PLAYER,
             "Sets how many missions of a type the computer wants. At most 3 more than its plan asks for.",
             number("value", "Wanted", null));
-        rule("rule_hold_launch", "Hold the attack", MISSION_TYPE | UNITS | FIRST_LAUNCH | PLAYER,
+        rule("rule_hold_launch", "Make the mission wait", MISSION_TYPE | UNITS | FIRST_LAUNCH | PLAYER,
             "While the answer is yes, a mission waits before launching. After many refusals in a row it goes anyway.",
             bool("when", "Hold while", null));
         rule("rule_hold_planning", "Delay planning", MISSION_TYPE | UNITS | FIRST_LAUNCH | PLAYER,
@@ -160,7 +160,7 @@ public final class NodeCatalog {
         rule("rule_lane", "Choose lane", GAME_LANE | MISSION_TYPE | PLAYER,
             "Picks the lane for an attack or defence. Only lanes the game has already used are accepted; -1 means "
                 + "none. Only one graph or mod can decide this.", number("value", "Lane", null));
-        rule("rule_take_over", "Take over mission", MISSION_TYPE | UNITS | PLAYER,
+        rule("rule_take_over", "Let me command this mission", MISSION_TYPE | UNITS | PLAYER,
             "While the answer is yes at launch, the game stops ordering that mission's units, so your Order units "
                 + "nodes are in charge. Experimental.", bool("when", "Take over when", null));
         rule("rule_block_phase", "Block phase change", 0,
@@ -240,14 +240,14 @@ public final class NodeCatalog {
     }
 
     private static void flowAndActions() {
-        step("branch", "If", FLOW, Kind.FLOW, 0, "Continues along 'true' or 'false'.", List.of("true", "false"),
+        step("branch", "Only if", FLOW, Kind.FLOW, 0, "Continues along 'true' or 'false'.", List.of("true", "false"),
             List.of(), bool("if", "Condition", null));
         step("sequence", "Sequence", FLOW, Kind.FLOW, 0, "Runs 1, then 2, then 3.", List.of("1", "2", "3"), List.of());
-        step("do_once", "Do once", FLOW, Kind.FLOW, 0, "Continues only the first time in each match.",
+        step("do_once", "Only once a match", FLOW, Kind.FLOW, 0, "Continues only the first time in each match.",
             List.of("then"), List.of());
-        step("every_nth", "Every Nth time", FLOW, Kind.FLOW, 0, "Continues on every Nth time. Good for busy events.",
+        step("every_nth", "Only every Nth time", FLOW, Kind.FLOW, 0, "Continues on every Nth time. Good for busy events.",
             List.of("then"), List.of(), number("n", "N", "100"));
-        step("cooldown", "Cooldown", FLOW, Kind.FLOW, 0, "Continues at most once in this many seconds.",
+        step("cooldown", "Wait between repeats", FLOW, Kind.FLOW, 0, "Continues at most once in this many seconds.",
             List.of("then"), List.of(), number("seconds", "Seconds", "5"));
         List<Param> message = List.of(new Param("message", "Message", ParamKind.MESSAGE, "something happened"));
         step("log", "Log a number", ACTIONS, Kind.ACTION, 0, "Writes the message and a number to wml.log.",
@@ -278,12 +278,12 @@ public final class NodeCatalog {
     }
 
     private static void conditionsAndMaths() {
-        binary("greater", "A > B", CONDITIONS, PortType.BOOL, "0", "Is A greater than B?");
-        binary("less", "A < B", CONDITIONS, PortType.BOOL, "6", "Is A less than B?");
-        binary("at_least", "A >= B", CONDITIONS, PortType.BOOL, "0", "Is A at least B?");
-        binary("at_most", "A <= B", CONDITIONS, PortType.BOOL, "0", "Is A at most B?");
-        binary("equal", "A = B", CONDITIONS, PortType.BOOL, "0", "Are the numbers the same?");
-        binary("not_equal", "A is not B", CONDITIONS, PortType.BOOL, "0", "Are the numbers different?");
+        binary("greater", "Is more than", CONDITIONS, PortType.BOOL, "0", "Is A greater than B?");
+        binary("less", "Is less than", CONDITIONS, PortType.BOOL, "6", "Is A less than B?");
+        binary("at_least", "Is at least", CONDITIONS, PortType.BOOL, "0", "Is A at least B?");
+        binary("at_most", "Is at most", CONDITIONS, PortType.BOOL, "0", "Is A at most B?");
+        binary("equal", "Is equal to", CONDITIONS, PortType.BOOL, "0", "Are the numbers the same?");
+        binary("not_equal", "Is not equal to", CONDITIONS, PortType.BOOL, "0", "Are the numbers different?");
         value("between", "Between", CONDITIONS, PortType.BOOL, "Is A from Low to High, inclusive?",
             number("a", "A", "0"), number("low", "Low", "0"), number("high", "High", "10"));
         value("text_is", "Text is", CONDITIONS, PortType.BOOL, "Is the text exactly this?",
@@ -291,8 +291,8 @@ public final class NodeCatalog {
         value("text_contains", "Text contains", CONDITIONS, PortType.BOOL,
             "Does the text contain this? Attack matches CorridorAttack and ObjectiveAttack.",
             text("text", "Text", null), text("part", "Contains", "Attack"));
-        value("and", "And", CONDITIONS, PortType.BOOL, "Yes when both are yes.", bool("a", "A", null), bool("b", "B", null));
-        value("or", "Or", CONDITIONS, PortType.BOOL, "Yes when either is yes.", bool("a", "A", null), bool("b", "B", null));
+        value("and", "Both are true", CONDITIONS, PortType.BOOL, "Yes when both are yes.", bool("a", "A", null), bool("b", "B", null));
+        value("or", "Either is true", CONDITIONS, PortType.BOOL, "Yes when either is yes.", bool("a", "A", null), bool("b", "B", null));
         value("xor", "Exactly one", CONDITIONS, PortType.BOOL, "Yes when one is yes and the other is not.",
             bool("a", "A", null), bool("b", "B", null));
         value("not", "Not", CONDITIONS, PortType.BOOL, "Turns yes into no.", bool("a", "A", null));
@@ -358,12 +358,21 @@ public final class NodeCatalog {
                 if (!result.isEmpty())
                     outputs.add(new Port("result", "Result", result.equals("bool") ? PortType.BOOL : PortType.NUMBER, null));
                 String help = (f[6].equals("1") ? "VERY BUSY: runs thousands of times a second. " : "") + f[7];
-                put(new NodeType("on_" + hook, "On " + hook.replace("_", ": "), EVENTS + group, help, Kind.EVENT,
+                put(new NodeType("on_" + hook, eventTitle(hook), EVENTS + group, help, Kind.EVENT,
                     List.of(), List.copyOf(outputs), List.of("then"), 0, offers, List.of()));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static String eventTitle(String hook) {
+        return switch (hook) {
+            case "Mission_UpdateRunning" -> "While a mission is under way";
+            case "Mission_Launch" -> "When a mission sets off";
+            case "Mission_Initialize" -> "When a mission is planned";
+            default -> "On " + hook.replace("_", ": ");
+        };
     }
 
     private static String capital(String text) {

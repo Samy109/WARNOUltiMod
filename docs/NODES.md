@@ -5,22 +5,30 @@ gameplay rules, then press **Play with mods**. Single player only.
 
 ![The Node Editor](screenshots/nodes.png)
 
-## First mod in five steps
+## Your first mod, no wiring
 
-1. Open the **Node Editor** tab.
-2. Press **Examples** and choose **More attacks**.
-3. Click the `1.5` on the Multiply node and type another number.
-4. Check that the right-hand panel says **Ready to play**, and that the graph is
-   ticked in the list.
-5. Check the WARNO folder at the bottom, press **Play with mods**, and start a
-   skirmish.
+1. Open the **Node Editor** and press **Make a mod the easy way** (it opens by itself the first time).
+2. Pick what you want to change, for example **Attack with bigger groups**.
+3. Set the number and press **Make this mod**.
+4. Check the WARNO folder at the bottom, press **Play with mods**, and start a skirmish.
 
-UltiMod puts the mod loader into the game folder, starts WARNO, and removes the
-loader when you quit. Keep UltiMod open while you play. Starting WARNO from
-Steam afterwards runs it without mods. If UltiMod closes or crashes mid-game,
-quit WARNO and start UltiMod again: it removes the loader. Do this before
-playing multiplayer.
-A loader you installed yourself with WarnoModLoader's `install.ps1` is left in.
+| Easy mods | |
+|---|---|
+| Attack more often | Attack with bigger groups |
+| No air strikes, artillery or another mission type | Tougher or weaker units |
+| More careful routes | Give up on badly hurt attacks (experimental) |
+| Hunt the nearest enemy (experimental) | Attack from the side (experimental) |
+| Send a second wave (experimental) | |
+
+Each one makes an ordinary graph: the right-hand panel says in plain English what it does, and you
+can change any number on it.
+
+UltiMod puts the mod loader into the game folder, starts WARNO, and removes the loader when you
+quit. Keep UltiMod open while you play. Starting WARNO from Steam afterwards runs it without mods.
+If UltiMod closes or crashes mid-game, quit WARNO and start UltiMod again: it removes the loader.
+Do this before playing multiplayer.
+
+The node list shows the common nodes; tick **Show every node** or search for the rest.
 
 ## How a graph works
 
