@@ -48,7 +48,11 @@ The node list starts with 66 simple nodes. A mod reads like a sentence: **When**
 
 Game rules need no wires. Orders need no setup: the units you order stop taking the game's orders
 until their mission ends, the others carry on as usual, and the same order is not repeated more than
-every 15 seconds. Tick **Show every node** to mix in the advanced nodes; they share the same wires.
+every 15 seconds. **Wait between repeats** counts for each mission separately.
+
+Two limits protect the game: the computer is asked for at most 3 missions of a kind above its own
+number, and a held attack is released after 600 refused attempts. Both can be raised in
+`<WARNO>\wml\wml.ini` under `[loader]` (`max_extra_missions`, `max_hold`). Tick **Show every node** to mix in the advanced nodes; they share the same wires.
 
 The newer simple nodes have not all been tried in a match.
 
