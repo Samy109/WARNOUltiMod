@@ -429,7 +429,8 @@ public final class NodesPanel extends JPanel {
         put(content, problems, 18);
         put(content, WarnoTheme.sectionLabel("Selected node"), 8);
         put(content, inspector, 0);
-        JPanel holder = new JPanel(new BorderLayout());
+        JPanel holder = new com.warnomodmaker.gui.theme.ScrollColumn();
+        holder.setLayout(new BorderLayout());
         holder.setBackground(WarnoTheme.PANEL);
         holder.add(content, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(holder);

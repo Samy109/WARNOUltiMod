@@ -55,7 +55,7 @@ final class RulePanel extends JPanel {
         });
         add(name, BorderLayout.NORTH);
 
-        JPanel blocks = new JPanel();
+        JPanel blocks = new com.warnomodmaker.gui.theme.ScrollColumn();
         blocks.setLayout(new BoxLayout(blocks, BoxLayout.Y_AXIS));
         blocks.setOpaque(false);
         buildSimple();

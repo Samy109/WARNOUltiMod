@@ -91,7 +91,7 @@ public final class MapModePanel extends JPanel {
     private final JSpinner scaleBox = new JSpinner(new SpinnerNumberModel(100, 0, 1000, 10));
     private final JButton scaleButton = new JButton("Scale all");
     private final JButton resetButton = new JButton("Reset to the source values");
-    private final JPanel editorBody = new JPanel();
+    private final JPanel editorBody = new com.warnomodmaker.gui.theme.ScrollColumn();
 
     public MapModePanel() {
         super(new BorderLayout());
@@ -110,7 +110,9 @@ public final class MapModePanel extends JPanel {
         sidebar.setBackground(WarnoTheme.SIDEBAR);
         sidebar.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, WarnoTheme.BORDER));
         sidebar.setPreferredSize(new Dimension(340, 10));
-        JPanel content = column();
+        JPanel content = new com.warnomodmaker.gui.theme.ScrollColumn();
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setOpaque(false);
         content.setBorder(WarnoTheme.pad(24, 24, 12, 20));
 
         JPanel brand = new JPanel(new BorderLayout(12, 0));
@@ -134,13 +136,16 @@ public final class MapModePanel extends JPanel {
 
         RoundedPanel about = new RoundedPanel(new BorderLayout(), null, WarnoTheme.BORDER, 8);
         about.setBorder(WarnoTheme.pad(14, 14, 14, 14));
-        about.add(WarnoTheme.wrappingCaption(
+        JTextArea aboutText = WarnoTheme.wrappingCaption(
             "Each ticked scenario is rebuilt as a new scenario with your settings. It keeps the map, zones, deployment "
                 + "areas and the computer player's map data; the original stays as it is.\n\n"
                 + "A zone's points are victory points in Conquest and income in Destruction, so a converted map plays "
                 + "differently from Eugen's own version of that mode. Adjust them in the zone list.\n\n"
                 + "The build runs WARNO's own map tools and mod tools. The scenarios appear in skirmish and "
-                + "multiplayer while the mod is active."));
+                + "multiplayer while the mod is active.");
+        // Wrapped height depends on width, and the column fixes each height as the item is added.
+        aboutText.setSize(250, Short.MAX_VALUE);
+        about.add(aboutText);
         add(content, about, 18);
 
         add(content, selectionText, 10);
